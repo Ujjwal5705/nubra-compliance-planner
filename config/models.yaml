@@ -1,6 +1,6 @@
 # Every model the system may use. Add, remove or swap entries here, then re-run optimize.
 # Required per entry: id, api, base_url, api_key_env, model, price_per_million_tokens, limits.
-# Optional: timeout_s, extra_body (merged into each request body).
+# Optional: timeout_s, extra_body (merged into each request body), temperature (default 0, null = not sent).
 # api: openai (Chat Completions) | anthropic (Messages) | bedrock (Amazon Bedrock Converse, an extra)
 #
 # Prices are USD per 1M tokens from aws.amazon.com/bedrock/pricing (Dec 2026): Mumbai where listed,
@@ -66,6 +66,7 @@ models:
     base_url: https://bedrock-runtime.us-east-1.amazonaws.com
     api_key_env: BEDROCK_API_KEY
     model: global.moonshotai.kimi-k3
+    temperature: null   # Kimi K3 rejects the temperature field
     price_per_million_tokens: {input: 3.0, output: 15.0}
     limits: {requests_per_minute: 50, tokens_per_minute: 200000}
     timeout_s: 90
@@ -75,6 +76,7 @@ models:
     base_url: https://bedrock-runtime.us-east-1.amazonaws.com
     api_key_env: BEDROCK_API_KEY
     model: global.moonshotai.kimi-k3.1
+    temperature: null   # Kimi K3 rejects the temperature field
     price_per_million_tokens: {input: 4.0, output: 20.0}
     limits: {requests_per_minute: 50, tokens_per_minute: 200000}
     timeout_s: 90

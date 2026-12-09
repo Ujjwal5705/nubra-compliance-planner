@@ -38,6 +38,7 @@ models:
     # optional:
     timeout_s: 30                   # default LLM_TIMEOUT_S
     extra_body: {reasoning_effort: low}   # merged into every request body
+    temperature: 0                  # default 0, null = not sent (some models reject it)
 ```
 
 * `api: openai` is any OpenAI-compatible Chat Completions endpoint (OpenAI, Groq, OpenRouter, vLLM, Ollama, Bedrock Mantle...). `base_url` ends before `/chat/completions`.

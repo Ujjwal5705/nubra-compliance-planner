@@ -196,3 +196,16 @@ def test_bad_model_config_names_the_entry(tmp_path):
                  "    limits: {requests_per_minute: 1, tokens_per_minute: 1}\n")
     with pytest.raises(ConfigError, match="cheap"):
         load_models(p)
+
+
+@respx.mock
+async def test_temperature_null_is_not_sent_and_provider_message_is_kept(settings):
+    model = make_model("k").model_copy(update={"temperature": None})
+    route = respx.post("https://k.test/v1/chat/completions").mock(side_effect=[
+        httpx.Response(400, json={"message": "This model doesn't support the temperature field."}), ok("fine")])
+    gw = Gateway({"k": model}, settings, sleep=no_sleep)
+    with pytest.raises(UpstreamError, match="temperature field"):
+        await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 50)
+    assert await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 50) == "fine"
+    sent = httpx.Response(200, content=route.calls[1].request.content).json()
+    assert "temperature" not in sent

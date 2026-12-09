@@ -21,22 +21,35 @@ def estimate_tokens(text: str) -> int:
     return len(text) // 3 + 1
 
 
+def _temp(model: ModelConfig, key: str) -> dict:
+    return {} if model.temperature is None else {key: model.temperature}
+
+
 def _raise_for_status(r: httpx.Response, model: ModelConfig) -> None:
     if r.status_code < 400:
         return
-    # Only status and model id: provider bodies can echo request headers.
+    # Status, model id and the provider's own short message field. Never the whole body.
     msg = f"{model.id}: provider returned HTTP {r.status_code}"
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        err = body.get("error")
+        detail = err.get("message") if isinstance(err, dict) else body.get("message")
+        if isinstance(detail, str) and detail:
+            msg += f" ({detail[:200]})"
     if r.status_code == 429:
         ra = r.headers.get("retry-after")
         raise ProviderRateLimited(msg, float(ra) if ra and ra.replace(".", "", 1).isdigit() else None)
     raise ProviderError(msg, retryable=r.status_code >= 500 or r.status_code == 408)
 
 
-async def _openai(http, model, messages, max_tokens, temperature, timeout) -> Completion:
+async def _openai(http, model, messages, max_tokens, timeout) -> Completion:
     r = await http.post(
         model.base_url.rstrip("/") + "/chat/completions",
         headers={"Authorization": f"Bearer {model.api_key()}"},
-        json={"model": model.model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
+        json={"model": model.model, "messages": messages, "max_tokens": max_tokens, **_temp(model, "temperature"),
               **model.extra_body},
         timeout=timeout,
     )
@@ -51,13 +64,13 @@ async def _openai(http, model, messages, max_tokens, temperature, timeout) -> Co
     )
 
 
-async def _anthropic(http, model, messages, max_tokens, temperature, timeout) -> Completion:
+async def _anthropic(http, model, messages, max_tokens, timeout) -> Completion:
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     body = {
         "model": model.model,
         "messages": [m for m in messages if m["role"] != "system"],
         "max_tokens": max_tokens,
-        "temperature": temperature,
+        **_temp(model, "temperature"),
         **model.extra_body,
     }
     if system:
@@ -75,13 +88,13 @@ async def _anthropic(http, model, messages, max_tokens, temperature, timeout) ->
     return Completion(text, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
 
 
-async def _bedrock(http, model, messages, max_tokens, temperature, timeout) -> Completion:
+async def _bedrock(http, model, messages, max_tokens, timeout) -> Completion:
     """Amazon Bedrock Converse API with a Bedrock API key (bearer token). An extra beyond the two APIs
     the assignment requires: on Bedrock, Claude models are served only through this API."""
     system = [{"text": m["content"]} for m in messages if m["role"] == "system"]
     body = {
         "messages": [{"role": m["role"], "content": [{"text": m["content"]}]} for m in messages if m["role"] != "system"],
-        "inferenceConfig": {"maxTokens": max_tokens, "temperature": temperature},
+        "inferenceConfig": {"maxTokens": max_tokens, **_temp(model, "temperature")},
         **model.extra_body,
     }
     if system:
@@ -103,11 +116,11 @@ ADAPTERS = {"openai": _openai, "anthropic": _anthropic, "bedrock": _bedrock}
 
 
 async def complete(
-    http: httpx.AsyncClient, model: ModelConfig, messages: list[dict], max_tokens: int, temperature: float, timeout: float
+    http: httpx.AsyncClient, model: ModelConfig, messages: list[dict], max_tokens: int, timeout: float
 ) -> Completion:
     fn = ADAPTERS[model.api]
     try:
-        return await fn(http, model, messages, max_tokens, temperature, timeout)
+        return await fn(http, model, messages, max_tokens, timeout)
     except httpx.TimeoutException:
         raise ProviderTimeout(f"{model.id}: timed out after {timeout}s") from None
     except httpx.TransportError as e:

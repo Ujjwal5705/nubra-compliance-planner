@@ -62,7 +62,7 @@ class Gateway:
         return usable
 
     async def complete(self, req: RequestBudget, step: str, messages: list[dict], max_tokens: int,
-                       override: str | None = None, temperature: float = 0.0) -> str:
+                       override: str | None = None) -> str:
         prompt_tokens = adapters.estimate_tokens("".join(m["content"] for m in messages))
         key = (override, step, str(messages), max_tokens) if override and self.cache is not None else None
         if key in (self.cache or {}):
@@ -87,7 +87,7 @@ class Gateway:
                     e = ProviderRateLimited(f"{model.id}: rate limit wait exceeded {self.settings.rate_limit_wait_s}s")
                     e.retryable = False  # waiting again on the same model would not help, go to the fallback
                     raise e from None
-                c = await adapters.complete(self.http, model, messages, max_tokens, temperature,
+                c = await adapters.complete(self.http, model, messages, max_tokens,
                                             model.timeout_s or self.settings.llm_timeout_s)
             except ProviderTimeout:
                 # The provider may have billed a call we gave up on: book the worst case.
