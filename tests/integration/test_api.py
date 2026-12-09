@@ -66,3 +66,18 @@ def test_superseded_document_status():
     assert document_status(meta, dt.date(2026, 12, 1))[DOC_OLD]["status"] == "superseded"
     assert document_status(meta, dt.date(2026, 1, 1))[DOC_OLD]["status"] == "current"
     assert document_status(meta, dt.date(2026, 1, 1))[DOC_NEW]["status"] == "not_in_force"
+
+
+def test_reranker_reorders_candidates(tmp_path, monkeypatch):
+    import datetime as dt
+
+    from app.pipeline.retrieve import Index
+    from tests.fakes import fake_encode
+    setup_env(tmp_path, monkeypatch)
+    cfg = {"per_query": 10, "top_k": 1, "rrf_k": 60, "rerank_candidates": 10}
+    favour_empanel = lambda q, texts: [1.0 if "empaneled" in t else 0.1 for t in texts]
+    idx = Index(tmp_path / "index", tmp_path / "supersession.yaml", cfg, dt.date(2026, 12, 8),
+                encoder=fake_encode, reranker=favour_empanel)
+    top = idx.search(["shared API key"])
+    assert "empaneled" in top[0]["text"]
+    assert all(c["document"] != DOC_OLD for c in idx.search(["market order"], top_k=10))  # superseded stays out

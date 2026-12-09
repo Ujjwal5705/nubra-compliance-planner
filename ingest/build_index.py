@@ -43,10 +43,12 @@ def build() -> None:
         with open(INDEX / f"{name}.jsonl", "w", encoding="utf-8") as f:
             f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
 
-    from sentence_transformers import SentenceTransformer
+    from sentence_transformers import CrossEncoder, SentenceTransformer
 
-    model_name = yaml.safe_load(PIPELINE.read_text(encoding="utf-8"))["retrieval"]["embedding_model"]
-    emb = SentenceTransformer(model_name).encode(
+    retrieval = yaml.safe_load(PIPELINE.read_text(encoding="utf-8"))["retrieval"]
+    if retrieval.get("rerank_model"):
+        CrossEncoder(retrieval["rerank_model"])  # download now, at image build, not on first request
+    emb = SentenceTransformer(retrieval["embedding_model"]).encode(
         [c["text"] for c in chunks], batch_size=32, normalize_embeddings=True, show_progress_bar=True
     )
     np.save(INDEX / "embeddings.npy", emb.astype(np.float32))

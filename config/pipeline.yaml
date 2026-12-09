@@ -6,7 +6,9 @@ retrieval:
   query_prefix: "Represent this sentence for searching relevant passages: "
   per_query: 30      # hits taken from each of BM25 and vector search, per query
   rrf_k: 60
-  top_k: 12          # chunks given to the draft step
+  top_k: 16          # chunks given to the draft step
+  rerank_model: BAAI/bge-reranker-base   # cross-encoder over the fused hits, remove to switch off
+  rerank_candidates: 40   # recall 0.965 at 40, 0.954 at 60 and 100 (python -m eval.retrieval_check)
   uncertain_weight: 0.5   # rank penalty for documents marked uncertain (doc 16)
 
 verify:
