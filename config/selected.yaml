@@ -1,0 +1,43 @@
+generated_at: '2026-12-09T15:12:45Z'
+min_quality: 0.8
+passed: true
+note: null
+judge: claude-opus-4.6
+steps:
+  understand: gpt-oss-20b
+  draft: claude-opus-4.6
+  verify: claude-haiku-4.5
+fallbacks:
+  understand:
+  - gpt-oss-120b
+  - deepseek-v3.2
+  - claude-haiku-4.5
+  - claude-sonnet-4.6
+  - kimi-k3
+  - kimi-k3.1
+  - claude-opus-4.6
+  draft:
+  - kimi-k3.1
+  - kimi-k3
+  - claude-sonnet-4.6
+  - claude-haiku-4.5
+  - deepseek-v3.2
+  - gpt-oss-120b
+  - gpt-oss-20b
+  verify:
+  - claude-sonnet-4.6
+  - kimi-k3
+  - kimi-k3.1
+  - claude-opus-4.6
+  - deepseek-v3.2
+  - gpt-oss-120b
+  - gpt-oss-20b
+metrics:
+  quality: 0.8487
+  accuracy: 0.8605
+  hallucination_rate: 0.0118
+  cost_per_answer_usd: 0.075328
+  p50_ms: 18430
+  p95_ms: 33692
+  scenarios_run: 19
+search_cost_usd: 4.5677

@@ -1,0 +1,13 @@
+understand,draft,verify,stage,quality,accuracy,hallucination_rate,cost_per_answer_usd,p50_ms,p95_ms,scenarios_run,errors,retrieval_recall,search_cost_usd,passed
+gpt-oss-20b,gpt-oss-20b,gpt-oss-20b,sample,0.391667,0.45,0.2,0.00081,3409,4307,6,1,0.96,0.065696,False
+gpt-oss-20b,gpt-oss-20b,gpt-oss-120b,sample,0.516667,0.533333,0.1,0.001115,1415,1921,6,1,0.96,0.098751,False
+gpt-oss-20b,gpt-oss-120b,gpt-oss-120b,sample,0.616162,0.638889,0.045455,0.00179,3059,9538,6,0,0.966667,0.203805,False
+gpt-oss-20b,deepseek-v3.2,gpt-oss-120b,sample,0.657937,0.705556,0.047619,0.006181,12710,26977,6,0,0.966667,0.35765,False
+gpt-oss-20b,claude-haiku-4.5,gpt-oss-120b,sample,0.744444,0.744444,0.0,0.014272,10982,16884,6,0,0.966667,0.587147,False
+gpt-oss-20b,claude-sonnet-4.6,gpt-oss-120b,sample,0.772222,0.772222,0.0,0.050279,20353,29300,6,0,0.966667,1.093779,False
+gpt-oss-20b,kimi-k3,gpt-oss-120b,sample,0.744444,0.744444,0.083333,0.016903,16600,33949,6,0,0.966667,1.328683,False
+gpt-oss-20b,kimi-k3.1,gpt-oss-120b,sample,0.72,0.727778,0.011111,0.044735,9618,18035,6,0,0.966667,1.738964,False
+gpt-oss-20b,claude-opus-4.6,gpt-oss-120b,sample,0.666667,0.808333,0.266667,0.065353,16533,30138,6,0,0.966667,2.270804,False
+gpt-oss-20b,claude-opus-4.6,deepseek-v3.2,sample,0.772222,0.813889,0.166667,0.06722,4689,6170,6,0,0.966667,2.388258,False
+gpt-oss-20b,claude-opus-4.6,claude-haiku-4.5,sample,0.833333,0.85,0.016667,0.069762,2600,3754,6,0,0.966667,2.517939,False
+gpt-oss-20b,claude-opus-4.6,claude-haiku-4.5,full,0.848684,0.860526,0.011842,0.075328,18430,33692,19,0,0.95,3.964297,True
