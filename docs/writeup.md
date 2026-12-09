@@ -25,7 +25,7 @@ Eight Bedrock models (gpt-oss 20B and 120B, DeepSeek V3.2, Claude Haiku 4.5, Son
 | gpt-oss-20b | Opus 4.6 | Haiku 4.5 | sample | 0.833 | 1.7% | 0.0698 |
 | **gpt-oss-20b** | **Opus 4.6** | **Haiku 4.5** | **full, 19** | **0.849** | **1.2%** | **0.0753** |
 
-One finding I did not expect: Opus drafts more claims, and a weak verifier lets more bad ones through (26.7%), so the best draft model only won once the verifier was upgraded too.
+The same code also ran live on Groq with only a different `models.yaml`. Example configs for direct OpenAI and Anthropic ship in `config/examples/`, but both accounts had no credit, so those two adapters are tested with mocks only. One finding I did not expect: Opus drafts more claims, and a weak verifier lets more bad ones through (26.7%), so the best draft model only won once the verifier was upgraded too.
 
 ## 3. Cost per answer before and after
 

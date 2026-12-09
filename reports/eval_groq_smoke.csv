@@ -1,0 +1,5 @@
+id,quality,accuracy,hallucination_rate,claims,unsupported_claims,cost_usd,latency_ms,retrieval_recall,draft_quotes_not_found,verify_rejected,models,error
+S03,0.375,0.375,0.0,7,0,0.0014,65130,0.75,0,2,"[{""step"": ""understand"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""draft"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""verify"", ""model"": ""groq-gpt-oss-20b""}]",
+S06,1.0,1.0,0.0,2,0,0.0007,2400,1.0,0,0,"[{""step"": ""understand"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""draft"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""verify"", ""model"": ""groq-gpt-oss-20b""}]",
+S08,1.0,1.0,0.0,3,0,0.001,61469,1.0,0,3,"[{""step"": ""understand"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""draft"", ""model"": ""groq-gpt-oss-20b""}, {""step"": ""verify"", ""model"": ""groq-gpt-oss-20b""}]",
+SUMMARY,0.7917,0.7917,0.0,,,0.001035,p50=61469 p95=65130,,,,,errors=0 judge=groq-gpt-oss-120b

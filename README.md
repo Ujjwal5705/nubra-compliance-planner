@@ -39,6 +39,7 @@ models:
     timeout_s: 30                   # default LLM_TIMEOUT_S
     extra_body: {reasoning_effort: low}   # merged into every request body
     temperature: 0                  # default 0, null = not sent (some models reject it)
+    max_tokens_field: max_tokens    # OpenAI GPT-5 models need max_completion_tokens
 ```
 
 * `api: openai` is any OpenAI-compatible Chat Completions endpoint (OpenAI, Groq, OpenRouter, vLLM, Ollama, Bedrock Mantle...). `base_url` ends before `/chat/completions`.
@@ -46,6 +47,18 @@ models:
 * `api: bedrock` is an extra: the Amazon Bedrock Converse API with a Bedrock API key. It exists because on Bedrock our Claude and Kimi K3 models are only served through Converse. `base_url` is `https://bedrock-runtime.<region>.amazonaws.com`.
 
 Put one line per `api_key_env` in `.env`. The shipped config uses Amazon Bedrock, so it needs only `BEDROCK_API_KEY`.
+
+### Using other providers
+
+Ready-made configs are in `config/examples/`. Copy one over `config/models.yaml`, add its keys to `.env`, delete `config/selected.yaml` (or re-run `optimize`) and restart:
+
+| File | Provider | Tested |
+|---|---|---|
+| `config/models.yaml` (shipped) | Amazon Bedrock: gpt-oss, DeepSeek, Claude, Kimi | live: eval, optimize, load |
+| `config/examples/models.groq.yaml` | Groq (OpenAI-compatible) | live: 3 scenarios, `reports/eval_groq_smoke.csv` |
+| `config/examples/models.openai-anthropic.yaml` | OpenAI and Anthropic, direct | request format unit-tested. A live run was not possible: both accounts had no credit. |
+
+Free tiers with small token-per-minute limits (Groq allows 8K) cannot fit one full draft prompt. Add `PIPELINE_FILE=config/examples/pipeline.small.yaml` to `.env` for fewer retrieved chunks and shorter outputs.
 
 After changing models, run `optimize` (below) to pick the model per step again. Without `config/selected.yaml`, every step uses the models in config order: the first one with a key, then the others as fallbacks. Model ids in an old `selected.yaml` that are no longer in `models.yaml` are skipped.
 
