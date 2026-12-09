@@ -59,3 +59,22 @@ models:
     price_per_million_tokens: {input: 5.0, output: 25.0}
     limits: {requests_per_minute: 50, tokens_per_minute: 200000}
     timeout_s: 90
+
+  # Kimi K3 models are served in us-east-1 through Converse (same Bedrock key). Global cross-region prices.
+  - id: kimi-k3
+    api: bedrock
+    base_url: https://bedrock-runtime.us-east-1.amazonaws.com
+    api_key_env: BEDROCK_API_KEY
+    model: global.moonshotai.kimi-k3
+    price_per_million_tokens: {input: 3.0, output: 15.0}
+    limits: {requests_per_minute: 50, tokens_per_minute: 200000}
+    timeout_s: 90
+
+  - id: kimi-k3.1
+    api: bedrock
+    base_url: https://bedrock-runtime.us-east-1.amazonaws.com
+    api_key_env: BEDROCK_API_KEY
+    model: global.moonshotai.kimi-k3.1
+    price_per_million_tokens: {input: 4.0, output: 20.0}
+    limits: {requests_per_minute: 50, tokens_per_minute: 200000}
+    timeout_s: 90
