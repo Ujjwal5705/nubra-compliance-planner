@@ -13,6 +13,7 @@ class Settings:
     llm_timeout_s: float
     max_retries: int
     rate_limit_wait_s: float
+    circuit_cooldown_s: float
     as_of_date: dt.date
     models_file: Path
     selected_file: Path
@@ -27,10 +28,11 @@ def load_settings() -> Settings:
     as_of = env("AS_OF_DATE") or ""
     return Settings(
         total_budget_usd=float(env("TOTAL_BUDGET_USD", "5.0")),
-        per_request_cap_usd=float(env("PER_REQUEST_CAP_USD", "0.25")),
+        per_request_cap_usd=float(env("PER_REQUEST_CAP_USD", "0.50")),
         llm_timeout_s=float(env("LLM_TIMEOUT_S", "30")),
         max_retries=int(env("MAX_RETRIES", "3")),
         rate_limit_wait_s=float(env("RATE_LIMIT_WAIT_S", "120")),
+        circuit_cooldown_s=float(env("CIRCUIT_COOLDOWN_S", "60")),
         as_of_date=dt.date.fromisoformat(as_of) if as_of else dt.date.today(),
         models_file=Path(env("MODELS_FILE", "config/models.yaml")),
         selected_file=Path(env("SELECTED_FILE", "config/selected.yaml")),

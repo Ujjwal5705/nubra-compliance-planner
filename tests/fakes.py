@@ -55,8 +55,9 @@ def fake_llm(request: httpx.Request) -> httpx.Response:
     else:
         n = body["messages"][1]["content"].count("Item ")
         out = {"results": [{"id": i, "supported": True, "reason": "ok"} for i in range(1, n + 1)]}
+    prompt = sum(len(m["content"]) for m in body["messages"]) // 4  # about 4 characters per token
     return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(out)}}],
-                                     "usage": {"prompt_tokens": 1000, "completion_tokens": 200}})
+                                     "usage": {"prompt_tokens": prompt, "completion_tokens": 200}})
 
 
 

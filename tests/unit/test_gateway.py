@@ -209,3 +209,41 @@ async def test_temperature_null_is_not_sent_and_provider_message_is_kept(setting
     assert await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 50) == "fine"
     sent = httpx.Response(200, content=route.calls[1].request.content).json()
     assert "temperature" not in sent
+
+
+@respx.mock
+async def test_circuit_breaker_makes_later_requests_skip_a_failing_model(settings):
+    a = respx.post("https://a.test/v1/chat/completions").mock(return_value=httpx.Response(429))
+    respx.post("https://b.test/v1/chat/completions").mock(return_value=ok("from b"))
+    gw = Gateway({"a": make_model("a"), "b": make_model("b")}, settings, sleep=no_sleep)
+    assert await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 50) == "from b"
+    first = a.call_count
+    assert first == settings.max_retries + 1
+    for _ in range(5):  # circuit open: a is not tried again, b answers at once
+        assert await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 50) == "from b"
+    assert a.call_count == first
+    gw.clock = lambda: 10**9  # cooldown over: a goes back to the front
+    assert [m.id for m in gw.chain("draft")] == ["a", "b"]
+
+
+async def test_budget_holds_even_when_provider_bills_the_maximum_possible_tokens(settings):
+    """The reservation is a hard bound, so the worst billing a provider could send still fits."""
+    from app.gateway.adapters import max_input_tokens
+
+    def worst(request):
+        body = httpx.Response(200, content=request.content).json()
+        return ok("x", pin=max_input_tokens(body["messages"]), pout=body["max_tokens"])
+
+    meter = CostMeter(total_budget=0.01)
+    gw = Gateway({"a": make_model("a", price=(5, 25))}, settings, meter=meter, sleep=no_sleep)
+    with respx.mock:
+        respx.post("https://a.test/v1/chat/completions").mock(side_effect=worst)
+
+        async def one():
+            try:
+                await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 100)
+            except BudgetExceeded:
+                pass
+
+        await asyncio.gather(*(one() for _ in range(50)))
+    assert 0 < meter.spent <= 0.01 and meter.reserved == pytest.approx(0, abs=1e-12)

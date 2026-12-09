@@ -17,8 +17,15 @@ class Completion:
 
 
 def estimate_tokens(text: str) -> int:
-    # shortcut: chars/3 overestimates English token counts on purpose (safe for budgets), use a tokenizer if prices get tight
+    """Typical token count (about 3 to 4 characters per token). Used for rate limits, where a
+    wrong guess only costs speed."""
     return len(text) // 3 + 1
+
+
+def max_input_tokens(messages: list[dict]) -> int:
+    """A hard upper bound, used for budgets. A byte-level tokenizer cannot produce more tokens
+    than the text has UTF-8 bytes, plus a few template tokens per message."""
+    return sum(len(m["content"].encode("utf-8")) + 16 for m in messages)
 
 
 def _temp(model: ModelConfig, key: str) -> dict:

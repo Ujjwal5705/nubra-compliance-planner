@@ -38,6 +38,8 @@ class Gateway:
         }
         self.sleep = sleep
         self.cache: dict | None = None  # optimize turns this on so repeated identical calls are not paid twice
+        self.down_until: dict[str, float] = {}  # circuit breaker: model id -> monotonic time it may be tried again
+        self.clock = time.monotonic
 
     @classmethod
     def from_settings(cls, settings: Settings, **kw) -> "Gateway":
@@ -59,11 +61,20 @@ class Gateway:
         if not usable:
             names = sorted({self.models[i].api_key_env for i in ids}) or ["(no model configured for this step)"]
             raise ConfigError(f"No usable model for step '{step}'. Set: {', '.join(names)}")
-        return usable
+        # Models whose circuit is open go last: still a last resort, but other requests stop queuing on them.
+        now = self.clock()
+        return sorted(usable, key=lambda m: self.down_until.get(m.id, 0) > now)
+
+    def trip(self, model: ModelConfig, error: Exception) -> None:
+        """A model used up its retries on rate limits, timeouts or 5xx: skip it for a while."""
+        wait = max(self.settings.circuit_cooldown_s, getattr(error, "retry_after", None) or 0)
+        self.down_until[model.id] = self.clock() + min(wait, 600)
+        log.warning("circuit open for %s for %.0fs: %s", model.id, min(wait, 600), error)
 
     async def complete(self, req: RequestBudget, step: str, messages: list[dict], max_tokens: int,
                        override: str | None = None) -> str:
         prompt_tokens = adapters.estimate_tokens("".join(m["content"] for m in messages))
+        bound_tokens = adapters.max_input_tokens(messages)
         key = (override, step, str(messages), max_tokens) if override and self.cache is not None else None
         if key in (self.cache or {}):
             # Cost still counts toward this answer's cost (that is what the combo costs), not toward the meter.
@@ -75,7 +86,8 @@ class Gateway:
             return hit["text"]
 
         async def attempt(model: ModelConfig) -> str:
-            reserved = self.meter.reserve(req, model.cost(prompt_tokens, max_tokens))
+            # Worst case, not an estimate: overspend can't be undone, a too-cautious limiter only slows down.
+            reserved = self.meter.reserve(req, model.cost(bound_tokens, max_tokens))
             info = {"step": step, "model": model.id}
             t0 = time.perf_counter()
             try:
@@ -97,6 +109,7 @@ class Gateway:
                 self.meter.settle(req, reserved, 0.0, ok=False, **info)
                 raise
             ModelLimiter.settle(entry, c.input_tokens + c.output_tokens)
+            self.down_until.pop(model.id, None)
             self.meter.settle(req, reserved, model.cost(c.input_tokens, c.output_tokens), c.input_tokens,
                               c.output_tokens, ok=True, latency_ms=int((time.perf_counter() - t0) * 1000), **info)
             if key is not None:
@@ -104,7 +117,7 @@ class Gateway:
             return c.text
 
         return await with_retries_and_fallback(
-            step, self.chain(step, override), attempt, self.settings.max_retries, sleep=self.sleep
+            step, self.chain(step, override), attempt, self.settings.max_retries, sleep=self.sleep, on_down=self.trip
         )
 
     async def aclose(self) -> None:

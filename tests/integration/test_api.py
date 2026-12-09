@@ -28,7 +28,9 @@ def test_plan_has_exact_shape_and_verified_citations(client):
     assert data["not_allowed"][0]["citations"][0]["page"] == 3
     # the invented quote was caught and moved, not silently kept
     assert any("Invented step" in q["question"] for q in data["open_questions"])
-    assert data["usage"]["input_tokens"] == 3000 and data["usage"]["cost_usd"] == pytest.approx(3 * 0.0014)
+    u = data["usage"]
+    assert u["output_tokens"] == 600  # three calls, 200 each
+    assert u["cost_usd"] == pytest.approx((u["input_tokens"] * 1.0 + u["output_tokens"] * 2.0) / 1e6, abs=1e-6)
     assert {m["step"] for m in data["usage"]["models"]} == {"understand", "draft", "verify"}
 
 

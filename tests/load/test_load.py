@@ -99,7 +99,9 @@ def test_provider_down_falls_back_to_second_model(make_client):
     responses = run_parallel(client, 25)
     assert all(r.status_code == 200 for r in responses)
     assert all({m["model"] for m in r.json()["usage"]["models"]} == {"b"} for r in responses)
-    assert len(calls["a"]) == 25 * 3 * 2  # every call tried a twice (1 retry) before falling back
+    # Without the circuit breaker every call tried a twice (150 calls). Once a fails its retries,
+    # its circuit opens and later calls go straight to b.
+    assert 0 < len(calls["a"]) < 25 * 3 * 2 / 2
 
 
 def test_provider_timeout_falls_back_and_is_charged_worst_case(make_client):
