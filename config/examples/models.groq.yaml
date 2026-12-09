@@ -1,0 +1,30 @@
+# Groq, OpenAI-compatible. Copy over config/models.yaml and set GROQ_API_KEY. Prices from
+# console.groq.com/docs/models (2026-12-09). Free-tier limits are 30 RPM and 8K tokens per minute per
+# model, smaller than one full draft prompt, so pair this with config/examples/pipeline.small.yaml.
+
+models:
+  - id: groq-gpt-oss-20b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-20b
+    price_per_million_tokens: {input: 0.17, output: 0.36}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    extra_body: {reasoning_effort: low}
+
+  - id: groq-gpt-oss-120b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: openai/gpt-oss-120b
+    price_per_million_tokens: {input: 0.33, output: 0.71}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}
+    extra_body: {reasoning_effort: low}
+
+  - id: groq-qwen3.8-27b
+    api: openai
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    model: qwen/qwen3.8-27b
+    price_per_million_tokens: {input: 0.80, output: 4.00}
+    limits: {requests_per_minute: 30, tokens_per_minute: 8000}

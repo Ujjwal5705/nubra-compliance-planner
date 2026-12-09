@@ -1,0 +1,65 @@
+# Direct OpenAI and Anthropic. Copy over config/models.yaml, set OPENAI_API_KEY and ANTHROPIC_API_KEY,
+# delete config/selected.yaml (or re-run optimize). Prices: developers.openai.com/api/docs/pricing and
+# platform.claude.com/docs/en/about-claude/pricing, checked 2026-12-09. Limits are examples: use your tier's.
+
+models:
+  # OpenAI GPT-5 models reject max_tokens and any temperature but the default.
+  - id: gpt-5.4-nano
+    api: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    model: gpt-5.4-nano
+    price_per_million_tokens: {input: 0.20, output: 1.25}
+    limits: {requests_per_minute: 500, tokens_per_minute: 200000}
+    max_tokens_field: max_completion_tokens
+    temperature: null
+    extra_body: {reasoning_effort: low}
+
+  - id: gpt-5.4-mini
+    api: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    model: gpt-5.4-mini
+    price_per_million_tokens: {input: 0.75, output: 4.50}
+    limits: {requests_per_minute: 500, tokens_per_minute: 200000}
+    max_tokens_field: max_completion_tokens
+    temperature: null
+    extra_body: {reasoning_effort: low}
+
+  - id: gpt-5.4
+    api: openai
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    model: gpt-5.4
+    price_per_million_tokens: {input: 2.50, output: 15.00}
+    limits: {requests_per_minute: 500, tokens_per_minute: 200000}
+    max_tokens_field: max_completion_tokens
+    temperature: null
+    extra_body: {reasoning_effort: low}
+    timeout_s: 90
+
+  - id: claude-haiku-5.5
+    api: anthropic
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY
+    model: claude-haiku-5-5
+    price_per_million_tokens: {input: 0.10, output: 0.50}
+    limits: {requests_per_minute: 50, tokens_per_minute: 100000}
+
+  - id: claude-sonnet-5.5
+    api: anthropic
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY
+    model: claude-sonnet-5-5
+    price_per_million_tokens: {input: 2.00, output: 10.00}
+    limits: {requests_per_minute: 50, tokens_per_minute: 100000}
+    timeout_s: 60
+
+  - id: claude-opus-5.5
+    api: anthropic
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY
+    model: claude-opus-5-5
+    price_per_million_tokens: {input: 4.00, output: 20.00}
+    limits: {requests_per_minute: 50, tokens_per_minute: 100000}
+    timeout_s: 90

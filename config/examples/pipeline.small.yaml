@@ -1,0 +1,18 @@
+# Smaller prompts for free tiers with low token-per-minute limits. Use with PIPELINE_FILE=config/examples/pipeline.small.yaml
+steps: [understand, draft, verify]
+
+retrieval:
+  embedding_model: BAAI/bge-small-en-v1.5
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  per_query: 30      # hits taken from each of BM25 and vector search, per query
+  rrf_k: 60
+  top_k: 5           # fewer chunks so one draft fits an 8K tokens-per-minute free tier
+  uncertain_weight: 0.5   # rank penalty for documents marked uncertain (doc 16)
+
+verify:
+  quote_match_threshold: 90   # rapidfuzz partial_ratio, 0-100
+
+max_output_tokens:
+  understand: 500
+  draft: 1500
+  verify: 800
