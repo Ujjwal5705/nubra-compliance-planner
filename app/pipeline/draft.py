@@ -29,7 +29,8 @@ async def draft(ctx, scenario: str, chunks: list[dict], doc_info: dict) -> dict:
         pass
     # One repair attempt, then a clean error rather than a half-parsed answer.
     messages += [{"role": "assistant", "content": text},
-                 {"role": "user", "content": "That reply was not valid JSON. Send the same answer again as valid JSON only."}]
+                 {"role": "user", "content": "That reply was not valid JSON, or it was cut off. Send the answer again as valid JSON only, "
+                                    "with each step and reason kept to one or two sentences."}]
     text = await ctx.gateway.complete(ctx.budget, "draft", messages, ctx.max_tokens["draft"], **call)
     try:
         return parse_json(text)

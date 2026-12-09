@@ -9,7 +9,8 @@ Rules:
 4. Every plan step and every not_allowed item must cite at least one source by its id (like "S3") with a short quote copied EXACTLY, word for word, from that source. Keep quotes under 25 words. Do not paraphrase inside a quote.
 5. Sources marked CURRENT or AMENDED_IN_PART are in force. Where two sources conflict, follow the newer one and the higher authority (SEBI regulation > SEBI circular > NSE circular > NSE FAQ), and say in "why" which document you relied on. A source's NOTE tells you what was later changed.
 6. Sources marked UNCERTAIN are a tracked-changes draft. Use them only if nothing else covers the point, and say so.
-7. Output valid JSON only, no markdown, with exactly this shape:
+7. Keep each step, reason and alternative to one or two sentences.
+8. Output valid JSON only, no markdown, with exactly this shape:
 {"plan": [{"step": "...", "why": "...", "citations": [{"source": "S1", "quote": "..."}]}],
  "not_allowed": [{"what": "...", "alternative": "...", "citations": [{"source": "S2", "quote": "..."}]}],
  "open_questions": [{"question": "...", "why_unclear": "..."}]}

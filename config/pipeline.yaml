@@ -14,5 +14,5 @@ verify:
 
 max_output_tokens:
   understand: 500
-  draft: 2500
+  draft: 4000
   verify: 900
