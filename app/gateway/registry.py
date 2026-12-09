@@ -22,13 +22,14 @@ class Limits(BaseModel):
 
 class ModelConfig(BaseModel):
     id: str
-    api: Literal["openai", "anthropic"]
+    api: Literal["openai", "anthropic", "bedrock"]  # bedrock = Converse API, an extra
     base_url: str
     api_key_env: str
     model: str
     price_per_million_tokens: Price
     limits: Limits
     timeout_s: float | None = None  # optional, falls back to LLM_TIMEOUT_S
+    extra_body: dict = {}  # optional, merged into every request body (e.g. reasoning_effort)
 
     def has_key(self) -> bool:
         return bool(os.getenv(self.api_key_env))

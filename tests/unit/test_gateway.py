@@ -160,6 +160,24 @@ async def test_anthropic_adapter_sends_system_separately(settings):
     assert req.input_tokens == 7
 
 
+@respx.mock
+async def test_bedrock_converse_adapter(settings):
+    model = make_model("br", api="bedrock").model_copy(update={"model": "global.anthropic.claude-x-v1:0",
+                                                               "extra_body": {"additionalModelRequestFields": {}}})
+    route = respx.post("https://br.test/v1/model/global.anthropic.claude-x-v1%3A0/converse").mock(
+        return_value=httpx.Response(200, json={"output": {"message": {"content": [{"text": "from bedrock"}]}},
+                                               "usage": {"inputTokens": 11, "outputTokens": 4}}))
+    gw = Gateway({"br": model}, settings, sleep=no_sleep)
+    req = RequestBudget(cap=1.0)
+    assert await gw.complete(req, "draft", MSG, 50) == "from bedrock"
+    sent = httpx.Response(200, content=route.calls[0].request.content).json()
+    assert sent["system"] == [{"text": "be brief"}]
+    assert sent["messages"] == [{"role": "user", "content": [{"text": "hello"}]}]
+    assert sent["inferenceConfig"]["maxTokens"] == 50 and "additionalModelRequestFields" in sent
+    assert route.calls[0].request.headers["authorization"] == "Bearer sk-test"
+    assert (req.input_tokens, req.output_tokens) == (11, 4)
+
+
 def test_selection_order_skips_unknown_and_keyless_models(settings, monkeypatch):
     monkeypatch.delenv("OTHER_KEY", raising=False)
     models = {"a": make_model("a"), "b": make_model("b"), "c": make_model("c", key_env="OTHER_KEY")}
