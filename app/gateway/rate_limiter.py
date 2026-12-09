@@ -10,9 +10,12 @@ import time
 from collections import deque
 
 
+SAFETY_MARGIN = 0.05  # providers count a call when it arrives, a little after we stamp it, so wait 5% longer
+
+
 class SlidingWindow:
     def __init__(self, limit: float, window_s: float = 60.0, clock=time.monotonic, sleep=asyncio.sleep):
-        self.limit, self.window = limit, window_s
+        self.limit, self.window = limit, window_s * (1 + SAFETY_MARGIN)
         self.clock, self.sleep = clock, sleep
         self.events: deque[list[float]] = deque()  # [timestamp, amount]
 
