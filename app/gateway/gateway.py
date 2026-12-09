@@ -37,6 +37,7 @@ class Gateway:
             m.id: ModelLimiter(m.limits.requests_per_minute, m.limits.tokens_per_minute) for m in models.values()
         }
         self.sleep = sleep
+        self.cache: dict | None = None  # optimize turns this on so repeated identical calls are not paid twice
 
     @classmethod
     def from_settings(cls, settings: Settings, **kw) -> "Gateway":
@@ -63,6 +64,15 @@ class Gateway:
     async def complete(self, req: RequestBudget, step: str, messages: list[dict], max_tokens: int,
                        override: str | None = None, temperature: float = 0.0) -> str:
         prompt_tokens = adapters.estimate_tokens("".join(m["content"] for m in messages))
+        key = (override, step, str(messages), max_tokens) if override and self.cache is not None else None
+        if key in (self.cache or {}):
+            # Cost still counts toward this answer's cost (that is what the combo costs), not toward the meter.
+            hit = self.cache[key]
+            req.spent += hit["cost_usd"]
+            req.input_tokens += hit["input_tokens"]
+            req.output_tokens += hit["output_tokens"]
+            req.calls.append({k: v for k, v in hit.items() if k != "text"} | {"cached": True})
+            return hit["text"]
 
         async def attempt(model: ModelConfig) -> str:
             reserved = self.meter.reserve(req, model.cost(prompt_tokens, max_tokens))
@@ -89,6 +99,8 @@ class Gateway:
             ModelLimiter.settle(entry, c.input_tokens + c.output_tokens)
             self.meter.settle(req, reserved, model.cost(c.input_tokens, c.output_tokens), c.input_tokens,
                               c.output_tokens, ok=True, latency_ms=int((time.perf_counter() - t0) * 1000), **info)
+            if key is not None:
+                self.cache[key] = {**req.calls[-1], "text": c.text}
             return c.text
 
         return await with_retries_and_fallback(
