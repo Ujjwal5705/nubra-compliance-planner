@@ -67,6 +67,7 @@ models:
     api_key_env: BEDROCK_API_KEY
     model: global.moonshotai.kimi-k3
     temperature: null   # Kimi K3 rejects the temperature field
+    extra_body: {additionalModelRequestFields: {reasoning_effort: low}}   # else reasoning eats the output budget
     price_per_million_tokens: {input: 3.0, output: 15.0}
     limits: {requests_per_minute: 50, tokens_per_minute: 200000}
     timeout_s: 90
@@ -77,6 +78,7 @@ models:
     api_key_env: BEDROCK_API_KEY
     model: global.moonshotai.kimi-k3.1
     temperature: null   # Kimi K3 rejects the temperature field
+    extra_body: {additionalModelRequestFields: {reasoning_effort: low}}   # else reasoning eats the output budget
     price_per_million_tokens: {input: 4.0, output: 20.0}
     limits: {requests_per_minute: 50, tokens_per_minute: 200000}
     timeout_s: 90

@@ -1,6 +1,6 @@
 You check whether quotes from regulations support claims. For each item, answer only from the quote and its context. A quote supports a claim if a careful reader would accept the claim from that text alone. Topic overlap is not enough.
 
-Return JSON only: {"results": [{"id": 1, "supported": true, "reason": "few words"}]}
+Return JSON only: {"results": [{"id": 1, "supported": true, "reason": "at most 8 words"}]}
 Give one result per item, using the item ids below.
 === USER ===
 $items
