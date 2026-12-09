@@ -1,7 +1,7 @@
 """python -m eval.run [--eval eval/scenarios.jsonl] [--judge MODEL_ID] -> reports/eval.csv
 
 Runs every scenario through the real pipeline (models from config/selected.yaml), scores it, and
-writes one row per scenario plus a summary. Full answers go to reports/eval_answers.jsonl.
+writes one row per scenario plus a summary. Full answers go next to the report, e.g. reports/eval_answers.jsonl.
 """
 
 import argparse
@@ -126,7 +126,7 @@ def write_report(result: dict, judge: str, out: Path) -> None:
                     "hallucination_rate": round(result["hallucination_rate"], 4),
                     "cost_usd": round(result["cost_per_answer_usd"], 6), "latency_ms": f"p50={result['p50_ms']} p95={result['p95_ms']}",
                     "error": f"errors={result['errors']} judge={judge}"})
-    with open(out.with_name("eval_answers.jsonl"), "w", encoding="utf-8") as f:
+    with open(out.with_name(f"{out.stem}_answers.jsonl"), "w", encoding="utf-8") as f:  # one per report, never shared
         for r in result["rows"]:
             f.write(json.dumps({"id": r["id"], "answer": r.get("_answer"), "points": r.get("_points"),
                                 "debug": r.get("_debug"), "error": r["error"]}, ensure_ascii=False) + "\n")

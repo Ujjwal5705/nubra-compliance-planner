@@ -86,7 +86,7 @@ docker compose run --rm planner pytest                  # server tests (unit, in
 pip install ./client && pytest client/tests             # client library tests
 ```
 
-`optimize` writes `config/selected.yaml` (model per step, fallbacks, metrics) and `reports/optimize.csv` (every combination tried). `eval.run` writes `reports/eval.csv` and the full answers to `reports/eval_answers.jsonl`. Useful flags: `eval.run --only S01,S03`, `--held-out`, `--judge <model id>`.
+`optimize` writes `config/selected.yaml` (model per step, fallbacks, metrics) and `reports/optimize.csv` (every combination tried). `eval.run` writes `reports/eval.csv` and the full answers to `reports/eval_answers.jsonl` (named after `--out`). Useful flags: `eval.run --only S01,S03`, `--held-out`, `--judge <model id>`.
 
 ## API
 
