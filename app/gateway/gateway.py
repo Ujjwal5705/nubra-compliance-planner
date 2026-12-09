@@ -1,0 +1,99 @@
+"""The single door for every model call: budget -> rate limit -> adapter -> retry/fallback -> settle."""
+
+import asyncio
+import logging
+import time
+from pathlib import Path
+
+import httpx
+import yaml
+
+from app.errors import ConfigError, ProviderRateLimited, ProviderTimeout
+from app.gateway import adapters
+from app.gateway.cost import CostMeter, RequestBudget
+from app.gateway.rate_limiter import ModelLimiter
+from app.gateway.registry import ModelConfig, load_models
+from app.gateway.retry import with_retries_and_fallback
+from app.settings import Settings
+
+log = logging.getLogger(__name__)
+
+
+def load_selection(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+class Gateway:
+    def __init__(self, models: dict[str, ModelConfig], settings: Settings, selection: dict | None = None,
+                 meter: CostMeter | None = None, http: httpx.AsyncClient | None = None, sleep=asyncio.sleep):
+        self.models = models
+        self.settings = settings
+        self.selection = selection or {}
+        self.meter = meter or CostMeter(settings.total_budget_usd)
+        self.http = http or httpx.AsyncClient(limits=httpx.Limits(max_connections=100))
+        self.limiters = {
+            m.id: ModelLimiter(m.limits.requests_per_minute, m.limits.tokens_per_minute) for m in models.values()
+        }
+        self.sleep = sleep
+
+    @classmethod
+    def from_settings(cls, settings: Settings, **kw) -> "Gateway":
+        return cls(load_models(settings.models_file), settings, load_selection(settings.selected_file), **kw)
+
+    def chain(self, step: str, override: str | None = None) -> list[ModelConfig]:
+        """Models to try for a step, in order. An override (used by optimize) means no fallback,
+        so a combination is measured as itself. Ids the current models.yaml lacks are skipped,
+        so an old selected.yaml still works after models are swapped."""
+        if override:
+            ids = [override]
+        else:
+            chosen = (self.selection.get("steps") or {}).get(step)
+            fallbacks = (self.selection.get("fallbacks") or {}).get(step)
+            ids = [chosen] if chosen else []
+            ids += fallbacks if fallbacks is not None else list(self.models)
+        ids = [i for i in dict.fromkeys(ids) if i in self.models]
+        usable = [self.models[i] for i in ids if self.models[i].has_key()]
+        if not usable:
+            names = sorted({self.models[i].api_key_env for i in ids}) or ["(no model configured for this step)"]
+            raise ConfigError(f"No usable model for step '{step}'. Set: {', '.join(names)}")
+        return usable
+
+    async def complete(self, req: RequestBudget, step: str, messages: list[dict], max_tokens: int,
+                       override: str | None = None, temperature: float = 0.0) -> str:
+        prompt_tokens = adapters.estimate_tokens("".join(m["content"] for m in messages))
+
+        async def attempt(model: ModelConfig) -> str:
+            reserved = self.meter.reserve(req, model.cost(prompt_tokens, max_tokens))
+            info = {"step": step, "model": model.id}
+            t0 = time.perf_counter()
+            try:
+                try:
+                    entry = await asyncio.wait_for(
+                        self.limiters[model.id].acquire(prompt_tokens + max_tokens), self.settings.rate_limit_wait_s
+                    )
+                except TimeoutError:
+                    e = ProviderRateLimited(f"{model.id}: rate limit wait exceeded {self.settings.rate_limit_wait_s}s")
+                    e.retryable = False  # waiting again on the same model would not help, go to the fallback
+                    raise e from None
+                c = await adapters.complete(self.http, model, messages, max_tokens, temperature,
+                                            model.timeout_s or self.settings.llm_timeout_s)
+            except ProviderTimeout:
+                # The provider may have billed a call we gave up on: book the worst case.
+                self.meter.settle(req, reserved, reserved, ok=False, **info)
+                raise
+            except BaseException:
+                self.meter.settle(req, reserved, 0.0, ok=False, **info)
+                raise
+            ModelLimiter.settle(entry, c.input_tokens + c.output_tokens)
+            self.meter.settle(req, reserved, model.cost(c.input_tokens, c.output_tokens), c.input_tokens,
+                              c.output_tokens, ok=True, latency_ms=int((time.perf_counter() - t0) * 1000), **info)
+            return c.text
+
+        return await with_retries_and_fallback(
+            step, self.chain(step, override), attempt, self.settings.max_retries, sleep=self.sleep
+        )
+
+    async def aclose(self) -> None:
+        await self.http.aclose()
