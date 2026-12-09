@@ -195,7 +195,7 @@ Nothing in the code names a model, so a new `models.yaml` plus a re-run gives a 
 ## Tests
 
 ```bash
-docker compose run --rm planner pytest     # 40 tests
+docker compose run --rm planner pytest     # 48 tests
 pip install ./client && pytest client/tests
 ```
 
@@ -211,3 +211,7 @@ No test calls a real model.
 * **Many 429 or slow answers.** Your provider limits are lower than `limits` in `models.yaml`. Lower the numbers there.
 * **`budget_exceeded` right away.** `PER_REQUEST_CAP_USD` or `max_cost_usd` is below one worst case call of the configured model.
 * **Running without Docker.** Python 3.11, `pip install -r requirements.txt`, install Tesseract, then `python -m ingest.build_index` and `uvicorn app.api:app`.
+
+## Write-up
+
+`docs/writeup.md` is the source of the 2-page write-up. `python docs/make_pdf.py` renders it to `docs/writeup.pdf` with headless Chrome or Edge (needs `pip install markdown`).
