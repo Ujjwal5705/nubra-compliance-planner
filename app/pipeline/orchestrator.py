@@ -1,5 +1,6 @@
 """Runs understand -> retrieve -> draft -> verify for one scenario and adds usage."""
 
+import asyncio
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -52,7 +53,8 @@ class Planner:
         t0 = time.perf_counter()
         ctx = ctx or self.new_context(max_cost_usd, overrides)
         queries = await understand(ctx, scenario)
-        chunks = self.index.search(queries)
+        # Search is CPU work (embeddings, reranker). In a thread it cannot stall other requests.
+        chunks = await asyncio.to_thread(self.index.search, queries)
         drafted = await draft(ctx, scenario, chunks, self.index.doc_info)
         answer, report = await verify(ctx, drafted, chunks, self.index)
         b = ctx.budget

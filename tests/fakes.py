@@ -68,7 +68,7 @@ ONE_MODEL = ("models:\n  - id: fake\n    api: openai\n    base_url: https://fake
              "    limits: {requests_per_minute: 1000, tokens_per_minute: 10000000}\n")
 
 
-def setup_env(tmp_path, monkeypatch, models_yaml: str = ONE_MODEL, **env):
+def setup_env(tmp_path, monkeypatch, models_yaml: str = ONE_MODEL, reranker=None, **env):
     """Tiny index + config on disk, env pointing at it, and the API building a Planner with a fake encoder."""
     idx = tmp_path / "index"
     idx.mkdir()
@@ -91,7 +91,8 @@ def setup_env(tmp_path, monkeypatch, models_yaml: str = ONE_MODEL, **env):
 
     def build(settings):
         cfg = {"per_query": 10, "top_k": 4, "rrf_k": 60}
-        index = Index(settings.index_dir, settings.supersession_file, cfg, settings.as_of_date, encoder=fake_encode)
+        index = Index(settings.index_dir, settings.supersession_file, cfg, settings.as_of_date, encoder=fake_encode,
+                      reranker=reranker)
         return Planner(settings, Gateway.from_settings(settings), index)
 
     monkeypatch.setattr(api.Planner, "from_settings", staticmethod(build))

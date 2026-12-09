@@ -119,3 +119,21 @@ def test_all_providers_down_gives_clean_502(make_client):
     client, _, _ = make_client(provider_a=lambda r: httpx.Response(500), provider_b=lambda r: httpx.Response(500))
     r = client.post("/v1/plan", json=SCENARIO)
     assert r.status_code == 502 and r.json()["error"]["type"] == "upstream_error"
+
+
+def test_slow_search_work_does_not_block_other_requests(tmp_path, monkeypatch):
+    """A CPU-heavy reranker once ran inside the event loop and queued every request behind it."""
+    def slow_reranker(query, texts):
+        time.sleep(0.5)  # stands in for a cross-encoder on CPU
+        return [0.5] * len(texts)
+
+    setup_env(tmp_path, monkeypatch, reranker=slow_reranker)
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post("https://fake.test/v1/chat/completions").mock(side_effect=fake_llm)
+        mock.route(host="testserver").pass_through()
+        with TestClient(api.app) as client:
+            t0 = time.monotonic()
+            responses = run_parallel(client, 6)
+            wall = time.monotonic() - t0
+    assert all(r.status_code == 200 for r in responses)
+    assert wall < 6 * 0.5 * 0.7  # in sequence it would take at least 3 s
