@@ -1,0 +1,82 @@
+# Which document is in force. Checked by hand against the documents.
+# A document dated after AS_OF_DATE is ignored. A document whose replaced_by is dated on or
+# before AS_OF_DATE is superseded and never offered to the model as a source.
+# status: current | amended_in_part | uncertain (superseded is computed from replaced_by)
+
+authority_order: [sebi_regulation, sebi_circular, nse_circular, nse_faq]
+
+documents:
+  01_SEBI_2025-02-04_Retail-Algo-Framework.pdf:
+    type: sebi_circular
+    date: 2025-02-04
+    status: amended_in_part
+    note: "Start date of 1 Aug 2025 (para 7) changed by 02. Framework applies to all brokers from 1 Apr 2026."
+  02_SEBI_2025-09-30_Glide-Path.pdf:
+    type: sebi_circular
+    date: 2025-09-30
+    status: current
+  03_NSE_2025-05-05_Implementation-Standards.pdf:
+    type: nse_circular
+    date: 2025-05-05
+    status: amended_in_part
+    note: "Static IP of vendor or client (A.5) narrowed by 09 and 12: static IP only for tech-savvy clients who write their own algos."
+  04_NSE_2025-07-22_Retail-Algo-Covering-Circular.pdf:
+    type: nse_circular
+    date: 2025-07-22
+    status: amended_in_part
+    note: "Implementation date of 1 Aug 2025 changed by 02."
+  05_NSE_2025-07-22_Annexure-I_Operational-Modalities.pdf:
+    type: nse_circular
+    date: 2025-07-22
+    status: amended_in_part
+    note: "Paras 2.1, 2.4.1, 6.2.1, 6.2.2, 6.2.3 and Annexure 4 revised by 08."
+  06_NSE_2025-07-22_Annexure-2_Empanelment-Criteria.docx:
+    type: nse_circular
+    date: 2025-07-22
+    status: amended_in_part
+    note: "Points 6 (ISO 27001, now provisional empanelment for 3 months) and 13 revised by 08."
+  07_NSE_2025-07-22_Annexure-9_Client-Terms.docx:
+    type: nse_circular
+    date: 2025-07-22
+    status: current
+  08_NSE_2025-09-19_Corrigendum.pdf:
+    type: nse_circular
+    date: 2025-09-19
+    status: current
+  09_NSE_2025-11-03_Retail-Algo-FAQ.pdf:
+    type: nse_faq
+    date: 2025-11-03
+    status: current
+    note: "FAQ. Where it differs from a circular, the circular is final. Quotes clause 8.1.1.12 of 10, which is 8.1.12 in 11."
+  10_NSE_2025-04-29_Trading-Software-Circular.pdf:
+    type: nse_circular
+    date: 2025-04-29
+    status: current
+    replaced_by: 11_NSE_2026-04-30_Trading-Software-Circular.pdf
+  11_NSE_2026-04-30_Trading-Software-Circular.pdf:
+    type: nse_circular
+    date: 2026-04-30
+    status: current
+  12_NSE_2026-11-20_Static-IP-Undertaking.pdf:
+    type: nse_circular
+    date: 2026-11-20
+    status: current
+  13_SEBI_RA-Regulations_as-of-2025-11-25.pdf:
+    type: sebi_regulation
+    date: 2025-11-25
+    status: current
+    replaced_by: 14_SEBI_RA-Regulations_as-of-2026-10-10.pdf
+  14_SEBI_RA-Regulations_as-of-2026-10-10.pdf:
+    type: sebi_regulation
+    date: 2026-10-10
+    status: current
+  15_SEBI_2026-02-06_RA-Master-Circular.pdf:
+    type: sebi_circular
+    date: 2026-02-06
+    status: current
+  16_SEBI_2026-06_Trading-Software-and-2FA.pdf:
+    type: sebi_circular
+    date: 2026-06-01
+    status: uncertain
+    redline: true
+    note: "Tracked-changes draft. Struck-out text is removed at ingest. Its status is unclear, so it ranks lower."
