@@ -64,7 +64,8 @@ class Planner:
             "cost_usd": round(b.spent, 6),
             "input_tokens": b.input_tokens,
             "output_tokens": b.output_tokens,
-            "latency_ms": int((time.perf_counter() - t0) * 1000),
+            # Cache hits (optimize only) add the latency the original call took, so latency stays honest.
+            "latency_ms": int((time.perf_counter() - t0) * 1000) + sum(c.get("latency_ms", 0) for c in b.calls if c.get("cached")),
             "models": [{"step": s, "model": m} for s, m in models.items()],
         }
         answer["_debug"] = {"request_id": ctx.request_id, "queries": queries, "draft": drafted, "verify": report,

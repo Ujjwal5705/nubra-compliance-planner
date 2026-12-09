@@ -87,7 +87,15 @@ async def evaluate(planner: Planner, scenarios: list[dict], judge: str, override
         async with sem:
             return await run_one(planner, judge, sc, overrides)
 
-    rows = await asyncio.gather(*(guarded(sc) for sc in scenarios))
+    tasks = [asyncio.create_task(guarded(sc)) for sc in scenarios]
+    try:
+        rows = await asyncio.gather(*tasks)
+    except BaseException:
+        # One task hit the total budget: stop the others before the caller closes the HTTP client.
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
     ok = [r for r in rows if not r["error"]]
     lat = [r["latency_ms"] for r in ok]
     mean = lambda k: statistics.fmean(r[k] for r in rows) if rows else 0.0  # noqa: E731

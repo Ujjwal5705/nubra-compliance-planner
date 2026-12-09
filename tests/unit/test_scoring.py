@@ -77,3 +77,25 @@ def test_factual_point_may_sit_in_either_listed_section():
     assert acc == 1.0
     acc, _ = accuracy(sc, answer(), {"points": [{"id": 1, "covered": True, "section": "open_questions"}]})
     assert acc == 0.0
+
+
+async def test_total_budget_stop_cancels_the_other_scenarios():
+    import asyncio
+    import pytest
+    from types import SimpleNamespace
+    from app.errors import TotalBudgetExceeded
+    from eval.run import evaluate
+
+    finished = []
+
+    async def run(scenario, overrides=None):
+        if scenario == "boom":
+            raise TotalBudgetExceeded("Total budget would be exceeded")
+        await asyncio.sleep(0.2)
+        finished.append(scenario)
+
+    with pytest.raises(TotalBudgetExceeded):
+        await evaluate(SimpleNamespace(run=run), [{"id": "a", "scenario": "boom"}, {"id": "b", "scenario": "slow"}],
+                       "judge", concurrency=2)
+    await asyncio.sleep(0.3)
+    assert finished == []  # the slow scenario was cancelled, not left running
