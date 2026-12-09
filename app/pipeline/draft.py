@@ -12,7 +12,8 @@ def format_sources(chunks: list[dict], doc_info: dict) -> str:
         info = doc_info.get(c["document"], {})
         head = f"[S{i}] ({c['document']}, {page}{clause}, {info.get('type', '?')}, {info.get('date', '?')}, " \
                f"{c['status'].upper()})"
-        note = f"\nNOTE: {info['note']}" if info.get("note") else ""
+        notes = [info.get("note"), (info.get("page_notes") or {}).get(c["page"])]
+        note = "".join(f"\nNOTE: {n}" for n in notes if n)
         out.append(f"{head}{note}\n{c['text']}")
     return "\n\n".join(out)
 

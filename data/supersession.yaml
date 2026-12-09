@@ -74,6 +74,9 @@ documents:
     type: sebi_circular
     date: 2026-02-06
     status: current
+    page_notes:   # shown only with chunks from these pages
+      96: &rec "Records of interactions (para iii, p97) predate the RA Regulations amendment in doc 14 (w.e.f. 09-11-2026): call recordings with clients who are institutional investors are no longer mandatory. Doc 14 prevails."
+      97: *rec
   16_SEBI_2026-06_Trading-Software-and-2FA.pdf:
     type: sebi_circular
     date: 2026-06-01
