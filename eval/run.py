@@ -94,7 +94,7 @@ async def evaluate(planner: Planner, scenarios: list[dict], judge: str, override
     return {
         "rows": rows,
         "accuracy": mean("accuracy"),
-        "hallucination_rate": statistics.fmean(r["hallucination_rate"] for r in ok) if ok else 1.0,
+        "hallucination_rate": statistics.fmean(r["hallucination_rate"] for r in ok) if ok else float("nan"),
         "quality": mean("quality"),
         "cost_per_answer_usd": statistics.fmean(r["cost_usd"] for r in ok) if ok else 0.0,
         "p50_ms": percentile(lat, 50), "p95_ms": percentile(lat, 95),

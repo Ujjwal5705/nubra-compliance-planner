@@ -61,10 +61,19 @@ async def search(planner, scenarios: list[dict], steps: list[str], judge: str, m
 
     combo = {s: ranked[0] for s in steps}
     seen = set()
+    changed = None  # the step upgraded last
     try:
         while (key := tuple(combo.values())) not in seen:
             seen.add(key)
             r = await run(dict(combo), "sample", sample)
+            if changed and r["errors"] > len(sample) / 2:
+                # Most calls failed right after this step changed: that model is broken for it
+                # (bad id, unsupported field...). Skip it rather than blame another step.
+                i = ranked.index(combo[changed])
+                if i + 1 < len(ranked):
+                    log(f"  {combo[changed]} errors on step '{changed}', skipping it")
+                    combo[changed] = ranked[i + 1]
+                    continue
             if r["quality"] >= min_quality:
                 full = await run(dict(combo), "full", tuning)
                 if full["quality"] >= min_quality:
@@ -75,6 +84,7 @@ async def search(planner, scenarios: list[dict], steps: list[str], judge: str, m
                 i = ranked.index(combo[step])
                 if i + 1 < len(ranked):
                     combo[step] = ranked[i + 1]
+                    changed = step
                     break
             else:
                 stopped = "no further upgrades: every step already uses the priciest model"

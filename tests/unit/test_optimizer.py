@@ -66,3 +66,20 @@ def test_weakest_step_rules():
 
 def test_fallbacks_prefer_stronger_models():
     assert fallbacks("mid", ["cheap", "mid", "strong"]) == ["strong", "cheap"]
+
+
+async def test_model_that_errors_is_skipped_for_that_step(monkeypatch, settings):
+    calls = []
+
+    async def evaluate(planner, scs, judge, overrides, concurrency):
+        calls.append(dict(overrides))
+        broken = overrides["draft"] == "mid"
+        q = 0.9 if overrides["draft"] == "strong" else 0.4
+        return {"quality": 0.0 if broken else q, "accuracy": q, "hallucination_rate": float("nan") if broken else 0.0,
+                "retrieval_recall": 1.0, "errors": len(scs) if broken else 0,
+                "cost_per_answer_usd": 0.001, "p50_ms": 1, "p95_ms": 2}
+
+    monkeypatch.setattr(search_mod, "evaluate", evaluate)
+    res = await search(planner_with(MODELS), SCENARIOS, STEPS, "strong", 0.8, log=lambda *_: None)
+    assert res["passed"] and res["best"]["draft"] == "strong"
+    assert [c["verify"] for c in calls[:3]] == ["cheap", "cheap", "cheap"]  # verify never blamed for the errors
