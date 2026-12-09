@@ -18,4 +18,4 @@ async def understand(ctx, scenario: str) -> list[str]:
         # Retrieval still works on the scenario alone, so a bad reply here is not fatal.
         log.warning("understand step returned unusable JSON, searching with the scenario only")
         queries = []
-    return [scenario] + queries[:6]
+    return [scenario] + queries[:8]

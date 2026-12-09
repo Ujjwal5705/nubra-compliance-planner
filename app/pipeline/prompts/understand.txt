@@ -6,7 +6,7 @@ Return JSON only, with this shape:
 - actors: every party involved (stockbroker, research analyst, algo provider, fintech, retail client, tech-savvy client, exchange...)
 - activities: what each party wants to do (API access, black box strategy, several brokers, static IP, hosting...)
 - registrations: registrations or approvals the scenario mentions or lacks
-- queries: 4 to 6 short search queries in the vocabulary of the regulations, covering every actor and activity. Example: "black box algo research analyst registration", "unique vendor client specific API key static IP"
+- queries: 5 to 8 short search queries in the vocabulary of the regulations. Cover, for each party involved: its registration or empanelment, API access (API keys, static IP, authentication), where strategies are hosted and orders originate, order tagging and algo IDs, limits and order types, and who may use the facility. Example: "black box algo research analyst registration", "unique vendor client specific API key static IP"
 === USER ===
 <scenario>
 $scenario
