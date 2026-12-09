@@ -57,6 +57,7 @@ Ready-made configs are in `config/examples/`. Copy one over `config/models.yaml`
 | `config/models.yaml` (shipped) | Amazon Bedrock: gpt-oss, DeepSeek, Claude, Kimi | live: eval, optimize, load |
 | `config/examples/models.groq.yaml` | Groq (OpenAI-compatible) | live: 3 scenarios, `reports/eval_groq_smoke.csv` |
 | `config/examples/models.openai-anthropic.yaml` | OpenAI and Anthropic, direct | request format unit-tested. A live run was not possible: both accounts had no credit. |
+| `config/examples/models.ollama-anthropic.yaml` | Local Ollama through its Anthropic Messages API | live: the `anthropic` adapter's requests were accepted (HTTP 200) and replies and token usage parsed. A full plan from a 3B model on CPU ran out of output tokens, so the service returned a clean 502. A stronger model is needed for full answers. |
 
 Free tiers with small token-per-minute limits (Groq allows 8K) cannot fit one full draft prompt. Add `PIPELINE_FILE=config/examples/pipeline.small.yaml` to `.env` for fewer retrieved chunks and shorter outputs.
 

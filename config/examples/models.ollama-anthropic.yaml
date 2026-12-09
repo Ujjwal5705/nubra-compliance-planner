@@ -1,0 +1,15 @@
+# A local Ollama server through its Anthropic Messages API (Ollama 0.14 or later), so the
+# `anthropic` adapter can be tested live without an Anthropic account. Any OLLAMA_API_KEY value
+# works, the local server does not check it. From inside Docker use host.docker.internal, from the
+# host use localhost. Pair with config/examples/pipeline.small.yaml on a CPU-only machine.
+#   docker run -d --name ollama -p 11434:11434 ollama/ollama && docker exec ollama ollama pull qwen2.5:3b
+
+models:
+  - id: ollama-qwen2.5-3b
+    api: anthropic
+    base_url: http://host.docker.internal:11434/v1
+    api_key_env: OLLAMA_API_KEY
+    model: qwen2.5:3b
+    price_per_million_tokens: {input: 0, output: 0}
+    limits: {requests_per_minute: 60, tokens_per_minute: 1000000}
+    timeout_s: 600
