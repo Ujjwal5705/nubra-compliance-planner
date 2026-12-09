@@ -41,26 +41,43 @@ def _text_without_strikes(page: pymupdf.Page) -> str:
     return "\n".join(out)
 
 
-def _needs_ocr(page: pymupdf.Page, text: str) -> bool:
-    """Near-empty pages, or pages with line-shaped images in the body.
+def _hidden_strips(page: pymupdf.Page) -> list[pymupdf.Rect]:
+    """Line-shaped images in the body with no extractable words under them.
 
-    Doc 03 hides whole sentences behind tiny images stretched over a text line,
-    so plain extraction drops them while the rendered page still shows them.
+    Docs 03, 10 and 12 draw some sentences as tiny images stretched over a text line, so plain
+    extraction drops them while the rendered page still shows them.
     """
-    if len(text.split()) < MIN_WORDS:
-        return True
+    words = [pymupdf.Rect(w[:4]) for w in page.get_text("words")]
+    strips = []
     for img in page.get_image_info():
-        x0, y0, x1, y1 = img["bbox"]
-        if y1 - y0 < 30 and x1 - x0 > 40 and y0 > 100:
-            return True
-    return False
+        r = pymupdf.Rect(img["bbox"])
+        if r.height < 30 and r.width > 40 and r.y0 > 100:
+            if not any((w & r).get_area() > 0.5 * w.get_area() for w in words if w.intersects(r)):
+                strips.append(r)
+    return strips
 
 
-def _ocr(page: pymupdf.Page) -> str:
+def _ocr(page: pymupdf.Page, clip: pymupdf.Rect | None = None) -> str:
     import pytesseract
 
-    pix = page.get_pixmap(dpi=OCR_DPI)
-    return pytesseract.image_to_string(Image.open(io.BytesIO(pix.tobytes("png"))))
+    pix = page.get_pixmap(dpi=OCR_DPI, clip=clip)
+    config = "--psm 7" if clip else ""  # a strip is a single text line
+    return pytesseract.image_to_string(Image.open(io.BytesIO(pix.tobytes("png"))), config=config).strip()
+
+
+def _text_with_hidden_lines(page: pymupdf.Page, strips: list[pymupdf.Rect]) -> str:
+    """Page text with each hidden strip OCR'd and put back where it sits on the page."""
+    items = [(line["bbox"][1], line["bbox"][0], "".join(s["text"] for s in line["spans"]))
+             for b in page.get_text("dict")["blocks"] for line in b.get("lines", [])]
+    items += [(r.y0, r.x0, _ocr(page, clip=r)) for r in strips]
+    items.sort()
+    out: list[list] = []  # [y, [(x, text)]]
+    for y, x, text in items:
+        if out and abs(out[-1][0] - y) < 4:  # same visual line
+            out[-1][1].append((x, text))
+        else:
+            out.append([y, [(x, text)]])
+    return "\n".join(" ".join(t for _, t in sorted(parts)) for _, parts in out)
 
 
 def extract_pdf(path: Path, redline: bool = False) -> list[dict]:
@@ -69,11 +86,14 @@ def extract_pdf(path: Path, redline: bool = False) -> list[dict]:
         text = _text_without_strikes(page) if redline else page.get_text()
         method = "text"
         # OCR would read struck-out words back in, so redlines never use it.
-        if not redline and _needs_ocr(page, text):
+        if not redline:
             try:
-                ocr = _ocr(page)
-                if len(ocr.split()) >= max(len(text.split()) * OCR_GAIN, 1):
-                    text, method = ocr, "ocr"
+                if strips := _hidden_strips(page):
+                    text, method = _text_with_hidden_lines(page, strips), "text+ocr"
+                elif len(text.split()) < MIN_WORDS:
+                    ocr = _ocr(page)
+                    if len(ocr.split()) >= max(len(text.split()) * OCR_GAIN, 1):
+                        text, method = ocr, "ocr"
             except Exception as e:  # tesseract missing locally: keep plain text, say so
                 log.warning("OCR failed on %s p%d: %s", path.name, i, e)
         pages.append({"document": path.name, "page": i, "text": text, "extraction": method})

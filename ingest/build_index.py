@@ -33,7 +33,7 @@ def build() -> None:
             r["text"] = clean_page(r["text"], drop)
             pages.append(r)
             chunks.extend(chunk_page(r))
-        ocr = [r["page"] for r in recs if r["extraction"] == "ocr"]
+        ocr = [r["page"] for r in recs if "ocr" in r["extraction"]]
         logging.info("%s: %d pages, OCR on %s", path.name, len(recs), ocr or "none")
 
     INDEX.mkdir(parents=True, exist_ok=True)
