@@ -258,3 +258,13 @@ async def test_rejected_calls_free_their_token_reservation(settings):
     tokens = gw.limiters["a"].tokens
     assert tokens._used(tokens.clock()) == 0  # four rejected calls, no tokens held
     assert gw.limiters["a"].requests._used(tokens.clock()) == settings.max_retries + 1  # but the requests count
+
+
+@respx.mock
+async def test_gpt5_style_config_sends_max_completion_tokens_and_no_temperature(settings):
+    model = make_model("o").model_copy(update={"max_tokens_field": "max_completion_tokens", "temperature": None})
+    route = respx.post("https://o.test/v1/chat/completions").mock(return_value=ok())
+    gw = Gateway({"o": model}, settings, sleep=no_sleep)
+    await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 321)
+    sent = httpx.Response(200, content=route.calls[0].request.content).json()
+    assert sent["max_completion_tokens"] == 321 and "max_tokens" not in sent and "temperature" not in sent

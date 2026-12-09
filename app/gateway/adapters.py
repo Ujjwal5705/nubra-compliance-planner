@@ -56,7 +56,7 @@ async def _openai(http, model, messages, max_tokens, timeout) -> Completion:
     r = await http.post(
         model.base_url.rstrip("/") + "/chat/completions",
         headers={"Authorization": f"Bearer {model.api_key()}"},
-        json={"model": model.model, "messages": messages, "max_tokens": max_tokens, **_temp(model, "temperature"),
+        json={"model": model.model, "messages": messages, model.max_tokens_field: max_tokens, **_temp(model, "temperature"),
               **model.extra_body},
         timeout=timeout,
     )

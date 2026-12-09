@@ -31,6 +31,7 @@ class ModelConfig(BaseModel):
     timeout_s: float | None = None  # optional, falls back to LLM_TIMEOUT_S
     extra_body: dict = {}  # optional, merged into every request body (e.g. reasoning_effort)
     temperature: float | None = 0.0  # optional, null = do not send it (some models reject the field)
+    max_tokens_field: str = "max_tokens"  # optional, OpenAI GPT-5 models want max_completion_tokens
 
     def has_key(self) -> bool:
         return bool(os.getenv(self.api_key_env))
