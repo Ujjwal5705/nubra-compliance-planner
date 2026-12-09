@@ -1,0 +1,9 @@
+.venv
+.env
+.git
+data/index
+**/__pycache__
+.pytest_cache
+.ruff_cache
+client/build
+reports/*.csv.tmp

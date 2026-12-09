@@ -1,0 +1,17 @@
+services:
+  planner:
+    build: .
+    image: compliance-planner
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false   # starts without keys, /v1/plan then names the missing variable
+    volumes:
+      - ./config:/app/config        # edit models.yaml without rebuilding
+      - ./reports:/app/reports      # optimize and eval output appear on the host
+      - ./data/supersession.yaml:/app/data/supersession.yaml
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
