@@ -247,3 +247,14 @@ async def test_budget_holds_even_when_provider_bills_the_maximum_possible_tokens
 
         await asyncio.gather(*(one() for _ in range(50)))
     assert 0 < meter.spent <= 0.01 and meter.reserved == pytest.approx(0, abs=1e-12)
+
+
+@respx.mock
+async def test_rejected_calls_free_their_token_reservation(settings):
+    respx.post("https://a.test/v1/chat/completions").mock(return_value=httpx.Response(429))
+    respx.post("https://b.test/v1/chat/completions").mock(return_value=ok())
+    gw = Gateway({"a": make_model("a"), "b": make_model("b")}, settings, sleep=no_sleep)
+    await gw.complete(RequestBudget(cap=1.0), "draft", MSG, 500)
+    tokens = gw.limiters["a"].tokens
+    assert tokens._used(tokens.clock()) == 0  # four rejected calls, no tokens held
+    assert gw.limiters["a"].requests._used(tokens.clock()) == settings.max_retries + 1  # but the requests count

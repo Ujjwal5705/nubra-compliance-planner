@@ -53,8 +53,9 @@ async def plan(body: PlanRequest, request: Request):
         raise request.app.state.startup_error or ServiceUnavailable("Service is not ready")
     result = await planner.run(body.scenario, body.max_cost_usd)
     debug = result.pop("_debug")
-    log.info("request %s cost=%.5f usage=%s verify=%s", debug["request_id"], result["usage"]["cost_usd"],
-             result["usage"]["models"], debug["verify"])
+    steps = [(c["step"], c["model"], c.get("latency_ms"), c["ok"]) for c in debug["calls"]]
+    log.info("request %s cost=%.5f latency=%dms calls=%s verify=%s", debug["request_id"], result["usage"]["cost_usd"],
+             result["usage"]["latency_ms"], steps, debug["verify"])
     return result
 
 

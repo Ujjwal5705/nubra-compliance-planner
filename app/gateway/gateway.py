@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from app.errors import ConfigError, ProviderRateLimited, ProviderTimeout
+from app.errors import ConfigError, ProviderFailure, ProviderRateLimited, ProviderTimeout
 from app.gateway import adapters
 from app.gateway.cost import CostMeter, RequestBudget
 from app.gateway.rate_limiter import ModelLimiter
@@ -85,11 +85,19 @@ class Gateway:
             req.calls.append({k: v for k, v in hit.items() if k != "text"} | {"cached": True})
             return hit["text"]
 
+        chain = self.chain(step, override)
+
         async def attempt(model: ModelConfig) -> str:
+            if self.down_until.get(model.id, 0) > self.clock() and model is not chain[-1]:
+                # The circuit opened while this request was already on its way: go to the fallback now.
+                e = ProviderRateLimited(f"{model.id}: circuit open, skipped")
+                e.retryable = False
+                raise e
             # Worst case, not an estimate: overspend can't be undone, a too-cautious limiter only slows down.
             reserved = self.meter.reserve(req, model.cost(bound_tokens, max_tokens))
             info = {"step": step, "model": model.id}
             t0 = time.perf_counter()
+            entry = None
             try:
                 try:
                     entry = await asyncio.wait_for(
@@ -105,8 +113,15 @@ class Gateway:
                 # The provider may have billed a call we gave up on: book the worst case.
                 self.meter.settle(req, reserved, reserved, ok=False, **info)
                 raise
-            except BaseException:
+            except BaseException as e:
                 self.meter.settle(req, reserved, 0.0, ok=False, **info)
+                if entry is not None:
+                    # Rejected or failed calls used no tokens: free them, or 87 rejected calls make our
+                    # own limiter think the model is saturated for the next minute.
+                    ModelLimiter.settle(entry, 0)
+                if isinstance(e, ProviderFailure):
+                    log.info("attempt failed step=%s model=%s after %dms: %s", step, model.id,
+                             (time.perf_counter() - t0) * 1000, e)
                 raise
             ModelLimiter.settle(entry, c.input_tokens + c.output_tokens)
             self.down_until.pop(model.id, None)
@@ -117,7 +132,7 @@ class Gateway:
             return c.text
 
         return await with_retries_and_fallback(
-            step, self.chain(step, override), attempt, self.settings.max_retries, sleep=self.sleep, on_down=self.trip
+            step, chain, attempt, self.settings.max_retries, sleep=self.sleep, on_down=self.trip
         )
 
     async def aclose(self) -> None:
