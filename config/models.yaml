@@ -1,0 +1,61 @@
+# Every model the system may use. Add, remove or swap entries here, then re-run optimize.
+# Required per entry: id, api, base_url, api_key_env, model, price_per_million_tokens, limits.
+# Optional: timeout_s, extra_body (merged into each request body).
+# api: openai (Chat Completions) | anthropic (Messages) | bedrock (Amazon Bedrock Converse, an extra)
+#
+# Prices are USD per 1M tokens from aws.amazon.com/bedrock/pricing (Dec 2026): Mumbai where listed,
+# else Sydney. Claude rows did not render on that page, so they use Anthropic's list prices.
+# Limits are conservative guesses: set them to your account's Bedrock quotas.
+
+models:
+  - id: gpt-oss-20b
+    api: openai
+    base_url: https://bedrock-mantle.ap-south-1.api.aws/v1
+    api_key_env: BEDROCK_API_KEY
+    model: openai.gpt-oss-20b
+    price_per_million_tokens: {input: 0.0721, output: 0.309}
+    limits: {requests_per_minute: 60, tokens_per_minute: 200000}
+    extra_body: {reasoning_effort: low}
+
+  - id: gpt-oss-120b
+    api: openai
+    base_url: https://bedrock-mantle.ap-south-1.api.aws/v1
+    api_key_env: BEDROCK_API_KEY
+    model: openai.gpt-oss-120b
+    price_per_million_tokens: {input: 0.1545, output: 0.618}
+    limits: {requests_per_minute: 60, tokens_per_minute: 200000}
+    extra_body: {reasoning_effort: low}
+
+  - id: deepseek-v3.2
+    api: openai
+    base_url: https://bedrock-mantle.ap-south-1.api.aws/v1
+    api_key_env: BEDROCK_API_KEY
+    model: deepseek.v3.2
+    price_per_million_tokens: {input: 0.74, output: 2.22}
+    limits: {requests_per_minute: 60, tokens_per_minute: 200000}
+
+  - id: claude-haiku-4.5
+    api: bedrock
+    base_url: https://bedrock-runtime.ap-south-1.amazonaws.com
+    api_key_env: BEDROCK_API_KEY
+    model: global.anthropic.claude-haiku-4-5-20251001-v1:0
+    price_per_million_tokens: {input: 1.0, output: 5.0}
+    limits: {requests_per_minute: 50, tokens_per_minute: 200000}
+
+  - id: claude-sonnet-4.6
+    api: bedrock
+    base_url: https://bedrock-runtime.ap-south-1.amazonaws.com
+    api_key_env: BEDROCK_API_KEY
+    model: global.anthropic.claude-sonnet-4-6
+    price_per_million_tokens: {input: 3.0, output: 15.0}
+    limits: {requests_per_minute: 50, tokens_per_minute: 200000}
+    timeout_s: 60
+
+  - id: claude-opus-4.6
+    api: bedrock
+    base_url: https://bedrock-runtime.ap-south-1.amazonaws.com
+    api_key_env: BEDROCK_API_KEY
+    model: global.anthropic.claude-opus-4-6-v1
+    price_per_million_tokens: {input: 5.0, output: 25.0}
+    limits: {requests_per_minute: 50, tokens_per_minute: 200000}
+    timeout_s: 90
