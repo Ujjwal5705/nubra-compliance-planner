@@ -1,0 +1,7 @@
+understand,draft,verify,stage,quality,accuracy,hallucination_rate,cost_per_answer_usd,p50_ms,p95_ms,scenarios_run,errors,retrieval_recall,search_cost_usd,passed
+gpt-oss-20b,gpt-oss-20b,gpt-oss-20b,sample,0.627778,0.738889,0.166667,0.000665,2521,5169,6,0,0.966667,0.092967,False
+gpt-oss-20b,gpt-oss-20b,gpt-oss-120b,sample,0.668254,0.738889,0.154762,0.000887,1049,3229,6,0,0.966667,0.132608,False
+gpt-oss-20b,gpt-oss-20b,deepseek-v3.2,sample,0.705556,0.722222,0.033333,0.001984,3492,10293,6,0,0.966667,0.184847,False
+gpt-oss-20b,gpt-oss-120b,deepseek-v3.2,sample,0.720833,0.741667,0.041667,0.003618,8820,15261,6,0,0.966667,0.323838,False
+gpt-oss-20b,deepseek-v3.2,deepseek-v3.2,sample,0.728889,0.738889,0.016667,0.011238,32422,108901,6,0,0.966667,0.493245,False
+gpt-oss-20b,claude-haiku-4.5,deepseek-v3.2,sample,0.744444,0.744444,0.0,0.013181,11893,35570,6,0,0.966667,0.697706,False
