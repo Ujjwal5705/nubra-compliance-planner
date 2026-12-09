@@ -2,7 +2,8 @@ import json
 
 import httpx
 import numpy as np
-import app.api as api
+
+from app import api
 from app.gateway.gateway import Gateway
 from app.pipeline.orchestrator import Planner
 from app.pipeline.retrieve import Index
@@ -11,8 +12,8 @@ DOC_A = "01_SEBI_2025-02-04_Retail-Algo-Framework.pdf"
 DOC_OLD = "10_NSE_2025-04-29_Trading-Software-Circular.pdf"
 DOC_NEW = "11_NSE_2026-04-30_Trading-Software-Circular.pdf"
 PAGES = [
-    (DOC_A, 3, "Brokers shall not permit open APIs and allow access only through a unique vendor client "
-               "specific API key and static IP whitelisted by the broker."),
+    (DOC_A, 3, ("Brokers shall not permit open APIs and allow access only through a unique vendor client "
+                "specific API key and static IP whitelisted by the broker.")),
     (DOC_A, 4, "Any algo provider shall require to be empaneled with Exchanges in a manner as stipulated."),
     (DOC_OLD, 9, "Old rule: algo orders with order type as Market Order are not permitted."),
     (DOC_NEW, 12, "Algo orders with order type as Market Order are not permitted."),

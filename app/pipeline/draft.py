@@ -21,7 +21,7 @@ def format_sources(chunks: list[dict], doc_info: dict) -> str:
 async def draft(ctx, scenario: str, chunks: list[dict], doc_info: dict) -> dict:
     messages = render(ctx.prompts_dir, "draft", scenario=scenario, as_of=ctx.as_of.isoformat(),
                       sources=format_sources(chunks, doc_info))
-    call = dict(override=ctx.overrides.get("draft"))
+    call = {"override": ctx.overrides.get("draft")}
     text = await ctx.gateway.complete(ctx.budget, "draft", messages, ctx.max_tokens["draft"], **call)
     try:
         return parse_json(text)

@@ -12,6 +12,8 @@ from ingest.chunk import chunk_page
 from ingest.clean import clean_page, repeated_lines
 from ingest.extract import extract
 
+log = logging.getLogger(__name__)
+
 DOCS = Path(os.getenv("DOCS_DIR", "documents"))
 INDEX = Path(os.getenv("INDEX_DIR", "data/index"))
 SUPERSESSION = Path(os.getenv("SUPERSESSION_FILE", "data/supersession.yaml"))
@@ -34,7 +36,7 @@ def build() -> None:
             pages.append(r)
             chunks.extend(chunk_page(r))
         ocr = [r["page"] for r in recs if "ocr" in r["extraction"]]
-        logging.info("%s: %d pages, OCR on %s", path.name, len(recs), ocr or "none")
+        log.info("%s: %d pages, OCR on %s", path.name, len(recs), ocr or "none")
 
     INDEX.mkdir(parents=True, exist_ok=True)
     for name, rows in (("pages", pages), ("chunks", chunks)):
@@ -48,7 +50,7 @@ def build() -> None:
         [c["text"] for c in chunks], batch_size=32, normalize_embeddings=True, show_progress_bar=True
     )
     np.save(INDEX / "embeddings.npy", emb.astype(np.float32))
-    logging.info("Wrote %d pages, %d chunks to %s", len(pages), len(chunks), INDEX)
+    log.info("Wrote %d pages, %d chunks to %s", len(pages), len(chunks), INDEX)
 
 
 if __name__ == "__main__":

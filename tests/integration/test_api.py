@@ -1,8 +1,8 @@
-import respx
 import pytest
+import respx
 from fastapi.testclient import TestClient
 
-import app.api as api
+from app import api
 from tests.fakes import DOC_A, DOC_NEW, DOC_OLD, fake_llm, setup_env
 
 
@@ -59,8 +59,9 @@ def test_missing_key_names_the_variable(client, monkeypatch):
 
 
 def test_superseded_document_status():
-    from app.pipeline.retrieve import document_status
     import datetime as dt
+
+    from app.pipeline.retrieve import document_status
     meta = {DOC_OLD: {"date": "2025-04-29", "replaced_by": DOC_NEW}, DOC_NEW: {"date": "2026-04-30"}}
     assert document_status(meta, dt.date(2026, 12, 1))[DOC_OLD]["status"] == "superseded"
     assert document_status(meta, dt.date(2026, 1, 1))[DOC_OLD]["status"] == "current"

@@ -9,7 +9,6 @@ import asyncio
 import time
 from collections import deque
 
-
 SAFETY_MARGIN = 0.05  # providers count a call when it arrives, a little after we stamp it, so wait 5% longer
 
 

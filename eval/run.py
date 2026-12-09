@@ -98,7 +98,7 @@ async def evaluate(planner: Planner, scenarios: list[dict], judge: str, override
         raise
     ok = [r for r in rows if not r["error"]]
     lat = [r["latency_ms"] for r in ok]
-    mean = lambda k: statistics.fmean(r[k] for r in rows) if rows else 0.0  # noqa: E731
+    mean = lambda k: statistics.fmean(r[k] for r in rows) if rows else 0.0
     return {
         "rows": rows,
         "accuracy": mean("accuracy"),

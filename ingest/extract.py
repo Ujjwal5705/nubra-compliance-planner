@@ -51,9 +51,9 @@ def _hidden_strips(page: pymupdf.Page) -> list[pymupdf.Rect]:
     strips = []
     for img in page.get_image_info():
         r = pymupdf.Rect(img["bbox"])
-        if r.height < 30 and r.width > 40 and r.y0 > 100:
-            if not any((w & r).get_area() > 0.5 * w.get_area() for w in words if w.intersects(r)):
-                strips.append(r)
+        line_shaped = r.height < 30 and r.width > 40 and r.y0 > 100
+        if line_shaped and not any((w & r).get_area() > 0.5 * w.get_area() for w in words if w.intersects(r)):
+            strips.append(r)
     return strips
 
 
@@ -94,7 +94,7 @@ def extract_pdf(path: Path, redline: bool = False) -> list[dict]:
                     ocr = _ocr(page)
                     if len(ocr.split()) >= max(len(text.split()) * OCR_GAIN, 1):
                         text, method = ocr, "ocr"
-            except Exception as e:  # tesseract missing locally: keep plain text, say so
+            except Exception as e:  # noqa: BLE001  tesseract may be missing locally: keep plain text, say so
                 log.warning("OCR failed on %s p%d: %s", path.name, i, e)
         pages.append({"document": path.name, "page": i, "text": text, "extraction": method})
     return pages

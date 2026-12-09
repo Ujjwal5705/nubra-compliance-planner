@@ -13,7 +13,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-import app.api as api
+from app import api
 from app.gateway.rate_limiter import ModelLimiter
 from tests.fakes import fake_llm, setup_env
 

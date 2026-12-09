@@ -52,7 +52,7 @@ async def main() -> None:
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
     cols = steps + [c for c in COLUMNS if c not in ("understand", "draft", "verify")]
-    with open(args.report, "w", newline="", encoding="utf-8") as f:
+    with open(args.report, "w", newline="", encoding="utf-8") as f:  # noqa: ASYNC230  search is over, nothing to block
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         for row in res["tried"]:

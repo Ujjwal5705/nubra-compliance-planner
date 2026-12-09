@@ -3,10 +3,10 @@
 import re
 from collections import Counter
 
-PAGE_NO = re.compile(r"^\s*(page\s+\d+\s+of\s+\d+|\d{1,3})\s*$", re.I)
+PAGE_NO = re.compile(r"^\s*(page\s+\d+\s+of\s+\d+|\d{1,3})\s*$", re.IGNORECASE)
 # Regulations quote the old wording in footnotes. Keep the "Substituted ... w.e.f." note, drop the old text.
 PRIOR_TEXT = re.compile(
-    r"(Prior to its (?:substitution|omission|amendment)[^\n]*)\n.*?(?=^\s*\d{1,3}\s+[A-Z]|\Z)", re.S | re.M
+    r"(Prior to its (?:substitution|omission|amendment)[^\n]*)\n.*?(?=^\s*\d{1,3}\s+[A-Z]|\Z)", re.DOTALL | re.MULTILINE
 )
 
 

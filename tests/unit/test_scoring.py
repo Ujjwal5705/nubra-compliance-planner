@@ -52,8 +52,10 @@ def test_percentile():
 
 
 async def test_request_cap_refusal_is_a_failed_row_but_total_budget_stops_the_run():
-    import pytest
     from types import SimpleNamespace
+
+    import pytest
+
     from app.errors import BudgetExceeded, TotalBudgetExceeded
     from eval.run import run_one
 
@@ -81,8 +83,10 @@ def test_factual_point_may_sit_in_either_listed_section():
 
 async def test_total_budget_stop_cancels_the_other_scenarios():
     import asyncio
-    import pytest
     from types import SimpleNamespace
+
+    import pytest
+
     from app.errors import TotalBudgetExceeded
     from eval.run import evaluate
 

@@ -46,8 +46,8 @@ def rrf_merge(ranked_lists: list[list[int]], k: int = 60) -> dict[int, float]:
 class Index:
     def __init__(self, index_dir: Path, supersession_file: Path, retrieval_cfg: dict, as_of: dt.date, encoder=None):
         try:
-            self.chunks = [json.loads(line) for line in open(index_dir / "chunks.jsonl", encoding="utf-8")]
-            pages = [json.loads(line) for line in open(index_dir / "pages.jsonl", encoding="utf-8")]
+            self.chunks = [json.loads(line) for line in (index_dir / "chunks.jsonl").read_text("utf-8").splitlines()]
+            pages = [json.loads(line) for line in (index_dir / "pages.jsonl").read_text("utf-8").splitlines()]
             self.emb = np.load(index_dir / "embeddings.npy")
         except FileNotFoundError as e:
             raise ServiceUnavailable(f"Search index missing ({e.filename}). Run: python -m ingest.build_index") from None
