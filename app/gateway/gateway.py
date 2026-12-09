@@ -38,7 +38,11 @@ class Gateway:
         }
         self.sleep = sleep
         self.cache: dict | None = None  # optimize turns this on so repeated identical calls are not paid twice
-        self.down_until: dict[str, float] = {}  # circuit breaker: model id -> monotonic time it may be tried again
+        # Circuit breaker: after CIRCUIT_FAILURES failures in a row across all requests, a model is skipped
+        # for CIRCUIT_COOLDOWN_S. Counting across requests matters: 25 requests arriving together
+        # would otherwise each retry a dead model on their own.
+        self.down_until: dict[str, float] = {}
+        self.fail_streak: dict[str, int] = {}
         self.clock = time.monotonic
 
     @classmethod
@@ -65,8 +69,13 @@ class Gateway:
         now = self.clock()
         return sorted(usable, key=lambda m: self.down_until.get(m.id, 0) > now)
 
+    def record_failure(self, model: ModelConfig, error: Exception) -> None:
+        self.fail_streak[model.id] = self.fail_streak.get(model.id, 0) + 1
+        if self.fail_streak[model.id] >= self.settings.circuit_failures and self.down_until.get(model.id, 0) <= self.clock():
+            self.trip(model, error)
+
     def trip(self, model: ModelConfig, error: Exception) -> None:
-        """A model used up its retries on rate limits, timeouts or 5xx: skip it for a while."""
+        """Skip a failing model for a while."""
         wait = max(self.settings.circuit_cooldown_s, getattr(error, "retry_after", None) or 0)
         self.down_until[model.id] = self.clock() + min(wait, 600)
         log.warning("circuit open for %s for %.0fs: %s", model.id, min(wait, 600), error)
@@ -109,9 +118,10 @@ class Gateway:
                     raise e from None
                 c = await adapters.complete(self.http, model, messages, max_tokens,
                                             model.timeout_s or self.settings.llm_timeout_s)
-            except ProviderTimeout:
+            except ProviderTimeout as e:
                 # The provider may have billed a call we gave up on: book the worst case.
                 self.meter.settle(req, reserved, reserved, ok=False, **info)
+                self.record_failure(model, e)
                 raise
             except BaseException as e:
                 self.meter.settle(req, reserved, 0.0, ok=False, **info)
@@ -119,12 +129,15 @@ class Gateway:
                     # Rejected or failed calls used no tokens: free them, or 87 rejected calls make our
                     # own limiter think the model is saturated for the next minute.
                     ModelLimiter.settle(entry, 0)
+                if isinstance(e, ProviderFailure) and e.retryable:
+                    self.record_failure(model, e)
                 if isinstance(e, ProviderFailure):
                     log.info("attempt failed step=%s model=%s after %dms: %s", step, model.id,
                              (time.perf_counter() - t0) * 1000, e)
                 raise
             ModelLimiter.settle(entry, c.input_tokens + c.output_tokens)
             self.down_until.pop(model.id, None)
+            self.fail_streak[model.id] = 0
             self.meter.settle(req, reserved, model.cost(c.input_tokens, c.output_tokens), c.input_tokens,
                               c.output_tokens, ok=True, latency_ms=int((time.perf_counter() - t0) * 1000), **info)
             if key is not None:
@@ -132,7 +145,7 @@ class Gateway:
             return c.text
 
         return await with_retries_and_fallback(
-            step, chain, attempt, self.settings.max_retries, sleep=self.sleep, on_down=self.trip
+            step, chain, attempt, self.settings.max_retries, sleep=self.sleep
         )
 
     async def aclose(self) -> None:

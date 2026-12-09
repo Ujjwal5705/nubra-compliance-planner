@@ -58,7 +58,8 @@ After changing models, run `optimize` (below) to pick the model per step again. 
 | `LLM_TIMEOUT_S` | 30 | Timeout per model call (a model's `timeout_s` overrides it). |
 | `MAX_RETRIES` | 3 | Retries per model on 429, 5xx and timeouts, before falling back to the next model. |
 | `RATE_LIMIT_WAIT_S` | 120 | Longest a call waits for a model's RPM/TPM window before falling back. |
-| `CIRCUIT_COOLDOWN_S` | 60 | After a model fails all its retries on 429, 5xx or timeouts, other requests skip it for this long (or its `Retry-After`, if longer). |
+| `CIRCUIT_FAILURES` | 3 | Failures in a row (429, 5xx, timeouts), counted across all requests, that open a model's circuit. |
+| `CIRCUIT_COOLDOWN_S` | 60 | How long an open circuit skips the model (or its `Retry-After`, if longer). |
 | `AS_OF_DATE` | today | Answer with the rules in force on this date (YYYY-MM-DD). |
 
 ## Commands
@@ -161,7 +162,7 @@ POST /v1/plan -> 1 understand (LLM, cheap) -> 2 retrieve (no LLM) -> 3 draft (LL
 
 * **Rate limits.** Each model has two sliding 60-second windows, one for requests and one for tokens, with a 5% safety margin. A call waits for room instead of breaking the limit, and falls back to the next model if waiting would take longer than `RATE_LIMIT_WAIT_S`. The service runs as one process (one uvicorn worker) so the windows see every call.
 * **Retries and fallback.** 429, 5xx and timeouts are retried with exponential backoff and jitter (`Retry-After` is respected), then the next model in the step's fallback list is tried.
-* **Circuit breaker.** A model that fails all its retries is moved to the end of every fallback list for `CIRCUIT_COOLDOWN_S`, so other requests stop waiting on it. One success closes it again.
+* **Circuit breaker.** After `CIRCUIT_FAILURES` failures in a row, counted across all requests, a model is skipped for `CIRCUIT_COOLDOWN_S`: requests already on their way move to the fallback at their next attempt, new ones put it last. One success closes it again.
 * **Budgets.** Before each call the worst case cost (input counted as its UTF-8 byte length, a hard upper bound on tokens, plus `max_tokens` output) is reserved against both the request cap and the total budget, under one lock. If either would be crossed the call is refused before any money is spent. After the call the real cost is booked. A call that timed out is booked at its worst case, because the provider may have billed it.
 
 ## Evaluation

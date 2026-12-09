@@ -32,9 +32,8 @@ def final_error(step: str, failures: list[Exception]) -> Exception:
     return UpstreamError(msg)
 
 
-async def with_retries_and_fallback(step, models, attempt, max_retries: int, sleep=asyncio.sleep, on_down=None):
-    """attempt(model) is one try. Budget errors are never retried: retrying cannot fix them.
-    on_down(model, error) is told when a model used up its retries on a retryable failure."""
+async def with_retries_and_fallback(step, models, attempt, max_retries: int, sleep=asyncio.sleep):
+    """attempt(model) is one try. Budget errors are never retried: retrying cannot fix them."""
     failures: list[Exception] = []
     for model in models:
         for n in range(max_retries + 1):
@@ -45,8 +44,6 @@ async def with_retries_and_fallback(step, models, attempt, max_retries: int, sle
             except ProviderFailure as e:
                 failures.append(e)
                 if not e.retryable or n == max_retries:
-                    if e.retryable and on_down:
-                        on_down(model, e)
                     break  # next model
                 await sleep(backoff_delay(n, getattr(e, "retry_after", None)))
     raise final_error(step, failures)

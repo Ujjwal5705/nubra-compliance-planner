@@ -14,6 +14,7 @@ class Settings:
     max_retries: int
     rate_limit_wait_s: float
     circuit_cooldown_s: float
+    circuit_failures: int
     as_of_date: dt.date
     models_file: Path
     selected_file: Path
@@ -33,6 +34,7 @@ def load_settings() -> Settings:
         max_retries=int(env("MAX_RETRIES", "3")),
         rate_limit_wait_s=float(env("RATE_LIMIT_WAIT_S", "120")),
         circuit_cooldown_s=float(env("CIRCUIT_COOLDOWN_S", "60")),
+        circuit_failures=int(env("CIRCUIT_FAILURES", "3")),
         as_of_date=dt.date.fromisoformat(as_of) if as_of else dt.date.today(),
         models_file=Path(env("MODELS_FILE", "config/models.yaml")),
         selected_file=Path(env("SELECTED_FILE", "config/selected.yaml")),
