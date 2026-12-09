@@ -49,3 +49,22 @@ def test_percentile():
     assert percentile([5, 1, 3, 2, 4], 50) == 3
     assert percentile(list(range(1, 101)), 95) == 95
     assert percentile([], 50) == 0.0
+
+
+async def test_request_cap_refusal_is_a_failed_row_but_total_budget_stops_the_run():
+    import pytest
+    from types import SimpleNamespace
+    from app.errors import BudgetExceeded, TotalBudgetExceeded
+    from eval.run import run_one
+
+    async def capped(*a, **k):
+        raise BudgetExceeded("Per-request cap $0.05 would be exceeded")
+
+    row = await run_one(SimpleNamespace(run=capped), "judge", {"id": "S1", "scenario": "x"}, None)
+    assert row["quality"] == 0.0 and "budget_exceeded" in row["error"]
+
+    async def spent(*a, **k):
+        raise TotalBudgetExceeded("Total budget would be exceeded")
+
+    with pytest.raises(TotalBudgetExceeded):
+        await run_one(SimpleNamespace(run=spent), "judge", {"id": "S1", "scenario": "x"}, None)

@@ -14,6 +14,10 @@ class BudgetExceeded(PlannerError):
     status, type = 402, "budget_exceeded"
 
 
+class TotalBudgetExceeded(BudgetExceeded):
+    """The process-wide budget is spent. Unlike a per-request cap, no later request can succeed."""
+
+
 class RateLimited(PlannerError):
     status, type = 429, "rate_limited"
 

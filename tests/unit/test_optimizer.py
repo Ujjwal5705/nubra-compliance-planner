@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import optimize.search as search_mod
-from app.errors import BudgetExceeded
+from app.errors import TotalBudgetExceeded
 from app.gateway.cost import CostMeter
 from optimize.search import fallbacks, search, weakest_steps
 from tests.conftest import make_model
@@ -45,7 +45,7 @@ async def test_budget_exhaustion_returns_best_so_far(monkeypatch, settings):
 
     async def evaluate(planner, scs, judge, overrides, concurrency):
         if calls:
-            raise BudgetExceeded("Total budget would be exceeded")
+            raise TotalBudgetExceeded("Total budget would be exceeded")
         calls.append(1)
         return {"quality": 0.3, "accuracy": 0.3, "hallucination_rate": 0.0, "retrieval_recall": 1.0, "errors": 0,
                 "cost_per_answer_usd": 0.001, "p50_ms": 1, "p95_ms": 2}

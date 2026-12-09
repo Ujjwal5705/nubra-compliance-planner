@@ -10,7 +10,7 @@
 
 import random
 
-from app.errors import BudgetExceeded
+from app.errors import TotalBudgetExceeded
 from eval.run import evaluate
 
 SAMPLE_SEED = 7
@@ -83,7 +83,7 @@ async def search(planner, scenarios: list[dict], steps: list[str], judge: str, m
         strongest = {s: ranked[-1] for s in steps}
         if tuple(strongest.values()) not in {tuple(t[s] for s in steps) for t in tried if t["stage"] == "full"}:
             await run(strongest, "baseline", tuning)
-    except BudgetExceeded as e:
+    except TotalBudgetExceeded as e:
         stopped = f"search budget exhausted: {e}"
         log(stopped)
 

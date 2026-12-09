@@ -14,7 +14,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from app.errors import BudgetExceeded, PlannerError
+from app.errors import PlannerError, TotalBudgetExceeded
 from app.pipeline.orchestrator import Planner
 from app.settings import load_settings
 from eval.scoring import score
@@ -53,14 +53,15 @@ def failed(sc: dict, stage: str, e: PlannerError) -> dict:
 async def run_one(planner: Planner, judge: str, sc: dict, overrides: dict | None) -> dict:
     try:
         answer = await planner.run(sc["scenario"], overrides=overrides)
-    except BudgetExceeded:
-        raise  # the search budget is gone, stop the whole run
+    except TotalBudgetExceeded:
+        raise  # the search budget is gone, stop the whole run.
+    # A per-request cap refusal falls through: this combination cannot answer within the cap.
     except PlannerError as e:
         return failed(sc, "pipeline", e)
     debug = answer.pop("_debug")
     try:
         s = await score(planner, judge, sc, answer)
-    except BudgetExceeded:
+    except TotalBudgetExceeded:
         raise
     except PlannerError as e:
         return failed(sc, "judge", e)

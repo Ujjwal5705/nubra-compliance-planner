@@ -7,7 +7,7 @@ together under one lock, 25 parallel requests can never all see "enough budget" 
 import threading
 from dataclasses import dataclass, field
 
-from app.errors import BudgetExceeded
+from app.errors import BudgetExceeded, TotalBudgetExceeded
 
 
 @dataclass
@@ -37,7 +37,7 @@ class CostMeter:
         with self._lock:
             if self.spent + self.reserved + amount > self.total_budget + 1e-12:
                 left = self.total_budget - self.spent - self.reserved
-                raise BudgetExceeded(f"Total budget ${self.total_budget:.4f} would be exceeded (${left:.4f} left)")
+                raise TotalBudgetExceeded(f"Total budget ${self.total_budget:.4f} would be exceeded (${left:.4f} left)")
             if req.spent + req.reserved + amount > req.cap + 1e-12:
                 raise BudgetExceeded(
                     f"Per-request cap ${req.cap:.4f} would be exceeded "
