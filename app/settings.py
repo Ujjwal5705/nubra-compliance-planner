@@ -27,7 +27,7 @@ def load_settings() -> Settings:
     as_of = env("AS_OF_DATE") or ""
     return Settings(
         total_budget_usd=float(env("TOTAL_BUDGET_USD", "5.0")),
-        per_request_cap_usd=float(env("PER_REQUEST_CAP_USD", "0.05")),
+        per_request_cap_usd=float(env("PER_REQUEST_CAP_USD", "0.25")),
         llm_timeout_s=float(env("LLM_TIMEOUT_S", "30")),
         max_retries=int(env("MAX_RETRIES", "3")),
         rate_limit_wait_s=float(env("RATE_LIMIT_WAIT_S", "120")),

@@ -53,7 +53,7 @@ After changing models, run `optimize` (below) to pick the model per step again. 
 | Variable | Default | Meaning |
 |---|---|---|
 | `TOTAL_BUDGET_USD` | 5.00 | Total the process may spend. A call that could cross it is refused before it is made. |
-| `PER_REQUEST_CAP_USD` | 0.05 | Cap per `/v1/plan` request. The request's `max_cost_usd` can only lower it. |
+| `PER_REQUEST_CAP_USD` | 0.25 | Cap per `/v1/plan` request. The request's `max_cost_usd` can only lower it. It must cover one worst case call of the priciest selected model. |
 | `LLM_TIMEOUT_S` | 30 | Timeout per model call (a model's `timeout_s` overrides it). |
 | `MAX_RETRIES` | 3 | Retries per model on 429, 5xx and timeouts, before falling back to the next model. |
 | `RATE_LIMIT_WAIT_S` | 120 | Longest a call waits for a model's RPM/TPM window before falling back. |
@@ -177,7 +177,7 @@ The judge is the priciest model with a key unless `--judge` says otherwise, and 
 
 ## How optimize searches
 
-Six models over three steps is 216 combinations. Testing them all is too expensive, so the search is greedy and budgeted:
+Eight models over three steps is 512 combinations. Testing them all is too expensive, so the search is greedy and budgeted:
 
 1. Sort the models by blended price and start with the cheapest model on every step.
 2. Screen a combination on 6 fixed scenarios. Only if it passes run the full tuning set.
