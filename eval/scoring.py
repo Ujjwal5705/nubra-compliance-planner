@@ -1,6 +1,7 @@
 """How an answer is scored. One fixed judge model is used for every comparison.
 
-accuracy           Share of must_include points the answer covers in the right section. A covered point
+accuracy           Share of must_include points the answer covers in the right section (a point may
+                   list two sections when it answers a factual yes/no question). A covered point
                    scores 1 if the answer also cites an expected document within +-1 page (or the point
                    expects no citation), else 0.5. Each must_not_include statement the answer makes and
                    each citation of a must_not_cite (superseded) document costs one point.
@@ -20,6 +21,12 @@ JUDGE_PROMPT = """You grade an answer from a compliance planning system against 
 For each point, decide if the answer states it (same meaning, wording may differ) and in which section:
 "plan", "not_allowed" or "open_questions". For each forbidden statement, decide if the answer asserts it.
 Return JSON only: {"points": [{"id": 1, "covered": true, "section": "plan"}], "forbidden": [{"id": 1, "asserted": false}]}"""
+
+
+def sections(point: dict) -> list[str]:
+    """A factual yes/no point may sit in plan or not_allowed, so a point can list several."""
+    s = point["section"]
+    return s if isinstance(s, list) else [s]
 
 
 def answer_text(answer: dict) -> str:
@@ -49,7 +56,7 @@ def citation_hit(expected: list[dict], answer_cites: list) -> bool:
 
 
 async def judge_points(ctx, judge: str, scenario: dict, answer: dict) -> dict:
-    points = "\n".join(f"{i}. [{p['section']}] {p['point']}" for i, p in enumerate(scenario["must_include"], 1))
+    points = "\n".join(f"{i}. [{' or '.join(sections(p))}] {p['point']}" for i, p in enumerate(scenario["must_include"], 1))
     forbidden = "\n".join(f"{i}. {s}" for i, s in enumerate(scenario["must_not_include"], 1)) or "(none)"
     user = f"Scenario: {scenario['scenario']}\n\nAnswer:\n{answer_text(answer)}\n\nExpected points:\n{points}" \
            f"\n\nForbidden statements:\n{forbidden}"
@@ -68,7 +75,7 @@ def accuracy(scenario: dict, answer: dict, verdict: dict) -> tuple[float, list[d
     detail, total = [], 0.0
     for i, p in enumerate(scenario["must_include"], 1):
         v = by_id.get(i, {})
-        covered = bool(v.get("covered")) and v.get("section") == p["section"]
+        covered = bool(v.get("covered")) and v.get("section") in sections(p)
         score = (1.0 if citation_hit(p.get("citations", []), cites) else 0.5) if covered else 0.0
         total += score
         detail.append({"point": p["point"], "covered": covered, "score": score})

@@ -68,3 +68,12 @@ async def test_request_cap_refusal_is_a_failed_row_but_total_budget_stops_the_ru
 
     with pytest.raises(TotalBudgetExceeded):
         await run_one(SimpleNamespace(run=spent), "judge", {"id": "S1", "scenario": "x"}, None)
+
+
+def test_factual_point_may_sit_in_either_listed_section():
+    sc = {"must_include": [{"point": "No, not required", "section": ["plan", "not_allowed"]}],
+          "must_not_include": [], "must_not_cite": []}
+    acc, _ = accuracy(sc, answer(), {"points": [{"id": 1, "covered": True, "section": "not_allowed"}]})
+    assert acc == 1.0
+    acc, _ = accuracy(sc, answer(), {"points": [{"id": 1, "covered": True, "section": "open_questions"}]})
+    assert acc == 0.0
