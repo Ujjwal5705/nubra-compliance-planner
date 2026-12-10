@@ -7,9 +7,10 @@ This is an engineering exercise, not legal advice.
 ## Quick start
 
 ```bash
-git clone <this repo> && cd nubra-compliance-planner
+git clone https://github.com/Ujjwal5705/nubra-compliance-planner.git
+cd nubra-compliance-planner
 cp .env.example .env          # put your API keys in .env
-# edit config/models.yaml to list the models you want to use (see below)
+# Set BEDROCK_API_KEY for the shipped config, or see Using other providers below.
 docker compose up             # builds the image and serves http://localhost:8000
 ```
 
@@ -17,7 +18,7 @@ The first build takes about 10 minutes. It installs Tesseract, downloads the emb
 
 ```bash
 curl -X POST localhost:8000/v1/plan -H "Content-Type: application/json" \
-  -d '{"scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker API using one shared API key.", "max_cost_usd": 0.05}'
+  -d '{"scenario": "A fintech app with no SEBI registration wants to place orders for its users through a broker API using one shared API key."}'
 ```
 
 The service starts even without keys. `GET /health` answers, and `/v1/plan` then returns a clear error naming the missing variable.
@@ -131,18 +132,28 @@ pip install ./client
 ```
 
 ```python
-from compliance_planner_client import PlannerClient, AsyncPlannerClient, BudgetExceededError
+from compliance_planner_client import BudgetExceededError, PlannerClient
 
 with PlannerClient("http://localhost:8000") as client:
     try:
-        result = client.plan("A broker wants to offer its retail clients API trading.", max_cost_usd=0.05)
+        result = client.plan("A broker wants to offer its retail clients API trading.")
         for step in result.plan:
             print(step.step, [(c.document, c.page) for c in step.citations])
     except BudgetExceededError as e:
         print("too expensive:", e.message)
+```
 
-async with AsyncPlannerClient() as client:
-    result = await client.plan("...")
+```python
+import asyncio
+
+from compliance_planner_client import AsyncPlannerClient
+
+async def main():
+    async with AsyncPlannerClient() as client:
+        result = await client.plan("A broker wants to offer its retail clients API trading.")
+        print(result.plan)
+
+asyncio.run(main())
 ```
 
 Exceptions: `InvalidRequestError`, `BudgetExceededError`, `RateLimitedError`, `PlannerTimeoutError`, `PlannerConnectionError`, `ServerError`, all subclasses of `PlannerError` with `.status` and `.type`. The client retries only what can succeed later (429, 502, 503, 504 and network errors) with backoff, and never retries budget or validation errors, because each retry of `/v1/plan` costs money.
@@ -156,10 +167,10 @@ POST /v1/plan -> 1 understand (LLM, cheap) -> 2 retrieve (no LLM) -> 3 draft (LL
                        every LLM call goes through one gateway: budget -> rate limit -> call -> retry/fallback -> settle
 ```
 
-1. **Understand** turns the scenario into actors, activities and 4 to 6 search queries.
-2. **Retrieve** runs BM25 and embedding search (BAAI/bge-small-en-v1.5, local) for the scenario and every query, merges them with Reciprocal Rank Fusion and keeps the top 12 chunks. Chunks from documents that are superseded or not yet issued on `AS_OF_DATE` are never offered to the model. Doc 16 (a tracked-changes draft) ranks at half weight.
+1. **Understand** turns the scenario into actors, activities and search queries covering each party's obligations.
+2. **Retrieve** runs BM25 and embedding search (BAAI/bge-small-en-v1.5, local) for the scenario and every query, merges them with Reciprocal Rank Fusion, then reranks the fused hits with MiniLM and keeps the top 12 chunks. Chunks from documents that are superseded or not yet issued on `AS_OF_DATE` are never offered to the model. Doc 16 (a tracked-changes draft) ranks at half weight.
 3. **Draft** writes plan, not allowed and open questions as JSON from the numbered sources only, each item citing a source id and an exact quote. Each source shows its document, date, status and a note on what later documents changed. Invalid JSON gets one repair attempt, then a clean 502.
-4. **Verify** proves every citation. Code checks the quote really is on the cited page (fuzzy match, so OCR noise survives) and fixes the page if the quote is elsewhere in the same document. A cheap model then judges whether each quote supports its claim. Items left with no supported citation become open questions instead of being stated as rules.
+4. **Verify** locates the excerpt on the cited page, allowing fuzzy matches for OCR noise and looking elsewhere in the same document if needed. The quote comes from the extracted page text. A cheap model checks whether that wording supports the claim. Items without a citation the verifier confirms become open questions.
 
 ### Which rule is in force
 
@@ -193,6 +204,18 @@ POST /v1/plan -> 1 understand (LLM, cheap) -> 2 retrieve (no LLM) -> 3 draft (LL
 
 The judge is the priciest model with a key unless `--judge` says otherwise, and the same judge is used for every comparison.
 
+`reports/eval.csv` and `reports/eval_answers.jsonl` record the shipped pipeline on all 23 scenarios, using Opus 4.6 as judge and `AS_OF_DATE=2026-12-10`. The optimizer table in `reports/optimize.csv` comes from the earlier model search, which used the original retrieval and verifier.
+
+| Run | Quality | Accuracy | Hallucination | Cost per answer | p50 / p95 | Held-out quality | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shipped pipeline | 0.8906 | 0.8949 | 0.43% | $0.084484 | 27.283 s / 49.962 s | 0.875 | 0 |
+| Opus at every step (`reports/eval_all_opus.csv`) | 0.8215 | 0.8275 | 0.85% | $0.103662 | 30.151 s / 52.161 s | 0.840275 | 0 |
+| Earlier pipeline (`reports/eval_old_retrieval.csv`) | 0.8705 | 0.8826 | 1.29% | $0.075284 | 20.969 s / 34.687 s | 1.00 | 0 |
+
+The all-Opus baseline used the shipped pipeline, the same 23 scenarios, and the same judge and cutoff date. The selected mix cost 18.5% less per answer and scored higher in this run.
+
+With MiniLM, the revised search prompt and the stricter verifier, overall quality rose and hallucinations fell. Cost and latency increased. S23 fell to 0.5 because the answer missed the frequency limit on static IP changes. Nubra's S01 and S03 examples also scored 0.5 each, so coverage on multi-part scenarios remains a priority.
+
 ## How optimize searches
 
 Eight models over three steps is 512 combinations. Testing them all is too expensive, so the search is greedy and budgeted:
@@ -209,7 +232,7 @@ Nothing in the code names a model, so a new `models.yaml` plus a re-run gives a 
 ## Tests
 
 ```bash
-docker compose run --rm planner pytest     # 48 tests
+docker compose run --rm planner pytest
 pip install ./client && pytest client/tests
 ```
 
