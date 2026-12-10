@@ -13,12 +13,16 @@ MAX_QUOTE_WORDS = 30
 QUOTE_CHARS = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
 
 
+def reflow(text: str) -> str:
+    """Join wrapped lines while preserving the source's case and punctuation."""
+    return " ".join(re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "", text).split())
+
+
 def normalize(text: str) -> str:
-    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text.translate(QUOTE_CHARS))
-    return " ".join(text.lower().split())
+    return reflow(text).translate(QUOTE_CHARS).lower()
 
 
-def find_quote(quote: str, page_text: str, threshold: float) -> tuple[int, int] | None:
+def find_quote(quote: str, page_text: str, threshold: float | None = None) -> tuple[int, int] | None:
     """Character span of the quote in the normalized page, or None. Fuzzy, to survive OCR and spacing."""
     q, t = normalize(quote), normalize(page_text)
     if len(q) < 12:
@@ -26,6 +30,8 @@ def find_quote(quote: str, page_text: str, threshold: float) -> tuple[int, int] 
     i = t.find(q)
     if i >= 0:
         return i, i + len(q)
+    if threshold is None:
+        return None
     m = fuzz.partial_ratio_alignment(q, t, score_cutoff=threshold)
     return (m.dest_start, m.dest_end) if m else None
 
@@ -70,10 +76,15 @@ def check_citations(draft: dict, chunks: list[dict], pages: dict, status_of, thr
                     report["not_found"] += 1
                     continue
                 report["page_fixed"] += status == "page_fixed"
-                words = quote.split()
-                context = normalize(pages[(chunk["document"], page)])[max(span[0] - 300, 0) : span[1] + 300]
-                kept.append({"document": chunk["document"], "page": page, "context": context,
-                             "quote": " ".join(words[:MAX_QUOTE_WORDS])})
+                source = reflow(pages[(chunk["document"], page)])
+                start, end = span
+                if len(source.lower()) != len(source):
+                    # Some characters expand when lowercased. Map back to the source offsets.
+                    offsets = [i for i, char in enumerate(source) for _ in char.lower()]
+                    start, end = offsets[start], offsets[end - 1] + 1
+                excerpt = " ".join(source[start:end].split()[:MAX_QUOTE_WORDS])
+                context = source[max(start - 300, 0) : end + 300]
+                kept.append({"document": chunk["document"], "page": page, "context": context, "quote": excerpt})
             items.append({"section": section, "item": item, "citations": kept})
     return items, report
 
@@ -97,13 +108,18 @@ async def judge_support(ctx, entries: list[dict], step: str = "verify", override
     text = await ctx.gateway.complete(ctx.budget, step, render(ctx.prompts_dir, "verify", items=items),
                                       ctx.max_tokens["verify"], override=override)
     try:
-        verdicts = {int(r["id"]): bool(r.get("supported")) for r in parse_json(text).get("results", [])}
-    except (ValueError, KeyError, TypeError):
-        # Quotes are already proven to exist. Keep them rather than fail the request, and say so.
-        log.warning("verify step returned unusable JSON, keeping code-checked citations")
-        verdicts = {}
+        results = parse_json(text).get("results")
+    except ValueError:
+        results = None
+    if not isinstance(results, list):
+        log.warning("%s step returned no usable citation verdicts", step)
+        results = []
+    verdicts = {
+        r["id"]: r["supported"] for r in results
+        if isinstance(r, dict) and type(r.get("id")) is int and type(r.get("supported")) is bool
+    }
     for i, (_, c) in enumerate(pairs, 1):
-        c["supported"] = verdicts.get(i, True)
+        c["supported"] = verdicts.get(i, False)
 
 
 def assemble(draft: dict, entries: list[dict]) -> tuple[dict, dict]:
@@ -112,15 +128,14 @@ def assemble(draft: dict, entries: list[dict]) -> tuple[dict, dict]:
     moved = 0
     for e in entries:
         cites = [{"document": c["document"], "page": c["page"], "quote": c["quote"]}
-                 for c in e["citations"] if c.get("supported", True)]
+                 for c in e["citations"] if c["supported"]]
         it = e["item"]
         if not cites:
             moved += 1
             what = it.get("step") or it.get("what") or ""
             out["open_questions"].append({
                 "question": f"Could not confirm from the documents: {what}",
-                "why_unclear": "The draft gave this point, but no cited text was found that supports it, "
-                               "so it is not stated as a rule.",
+                "why_unclear": "The draft gave this point, but its citations could not be verified as support.",
             })
         elif e["section"] == "plan":
             out["plan"].append({"step": str(it.get("step", "")), "why": str(it.get("why", "")), "citations": cites})
@@ -142,7 +157,7 @@ def assemble(draft: dict, entries: list[dict]) -> tuple[dict, dict]:
 async def verify(ctx, draft: dict, chunks: list[dict], index) -> tuple[dict, dict]:
     entries, report = check_citations(draft, chunks, index.pages, index.status, ctx.verify_threshold)
     await judge_support(ctx, entries, override=ctx.overrides.get("verify"))
-    report["unsupported"] = sum(1 for e in entries for c in e["citations"] if not c.get("supported", True))
+    report["unsupported"] = sum(1 for e in entries for c in e["citations"] if not c["supported"])
     answer, extra = assemble(draft, entries)
     report.update(extra, claims=len(entries))
     log.info("verify report %s", json.dumps(report))

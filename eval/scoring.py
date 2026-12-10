@@ -85,7 +85,7 @@ def accuracy(scenario: dict, answer: dict, verdict: dict) -> tuple[float, list[d
     return max(0.0, (total - asserted - bad_cites) / n), detail
 
 
-async def hallucination(ctx, judge: str, answer: dict, pages: dict, threshold: float) -> tuple[int, int]:
+async def hallucination(ctx, judge: str, answer: dict, pages: dict) -> tuple[int, int]:
     """(unsupported claims, claims) for the final answer."""
     entries = []
     for section in ("plan", "not_allowed"):
@@ -93,12 +93,12 @@ async def hallucination(ctx, judge: str, answer: dict, pages: dict, threshold: f
             found = []
             for c in item["citations"]:
                 text = pages.get((c["document"], c["page"]))
-                span = find_quote(c["quote"], text, threshold) if text else None
+                span = find_quote(c["quote"], text) if text else None
                 if span:
                     found.append({**c, "context": normalize(text)[max(span[0] - 300, 0): span[1] + 300]})
             entries.append({"section": section, "item": item, "citations": found})
     await judge_support(ctx, entries, step="judge", override=judge)
-    bad = sum(1 for e in entries if not any(c.get("supported", True) for c in e["citations"]))
+    bad = sum(1 for e in entries if not any(c["supported"] for c in e["citations"]))
     return bad, len(entries)
 
 
@@ -108,7 +108,7 @@ async def score(planner, judge: str, scenario: dict, answer: dict) -> dict:
     ctx.budget = RequestBudget(cap=1.0)
     verdict = await judge_points(ctx, judge, scenario, answer)
     acc, detail = accuracy(scenario, answer, verdict)
-    bad, claims = await hallucination(ctx, judge, answer, planner.index.pages, planner.cfg["verify"]["quote_match_threshold"])
+    bad, claims = await hallucination(ctx, judge, answer, planner.index.pages)
     hall = bad / claims if claims else 0.0
     return {"accuracy": acc, "hallucination_rate": hall, "unsupported_claims": bad, "claims": claims,
             "quality": acc * (1 - hall), "points": detail, "judge_cost_usd": ctx.budget.spent,
